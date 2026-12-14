@@ -1,0 +1,2036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ResQNet — Disaster Response Coordination Platform v5.0</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+  <style>
+    :root {
+      --bg: #0a0d11; --bg2: #111620; --bg3: #181e2a; --surface: #1e2535; --surface2: #252d3e;
+      --border: #2e3a50; --orange: #ff5a1f; --orange-glow: rgba(255,90,31,0.15);
+      --teal: #00c9b1; --teal-glow: rgba(0,201,177,0.12); --yellow: #ffc845; --red: #ff3b5c;
+      --blue: #4e9eff; --text: #e8edf5; --text2: #8a9ab8; --text3: #4d5c78;
+      --radius: 10px; --radius-lg: 16px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+    ::-webkit-scrollbar { width: 5px; } ::-webkit-scrollbar-track { background: var(--bg2); } ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    .app { display: flex; flex-direction: column; min-height: 100vh; }
+
+    /* TOPBAR */
+    .topbar { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 0 20px; height: 54px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; flex-shrink: 0; }
+    .logo { display: flex; align-items: center; gap: 10px; font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 2px; color: var(--text); }
+    .logo-icon { width: 32px; height: 32px; background: var(--orange); border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 15px; color: white; }
+    .logo-badge { font-size: 10px; background: var(--surface); color: var(--orange); border: 1px solid rgba(255,90,31,0.35); padding: 2px 7px; border-radius: 4px; font-family: 'Space Mono', monospace; letter-spacing: 0; }
+    .live-dot { display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--red); font-weight: 700; font-family: 'Space Mono', monospace; }
+    .live-dot::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--red); animation: pulse-anim 1.5s ease-in-out infinite; display: block; }
+    @keyframes pulse-anim { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:.4; transform:scale(1.5); } }
+    .nav-tabs { display: flex; gap: 3px; align-items: center; }
+    .nav-tab { padding: 7px 16px; border-radius: var(--radius); border: 1px solid transparent; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; background: transparent; color: var(--text2); transition: all 0.15s; display: flex; align-items: center; gap: 6px; }
+    .nav-tab.active { background: var(--orange-glow); border-color: rgba(255,90,31,0.3); color: var(--orange); font-weight: 600; }
+    .nav-tab:hover:not(.active):not(.alert-pulse-btn) { background: var(--surface); color: var(--text); }
+    .nav-tab i { font-size: 15px; }
+    .user-area { display: flex; align-items: center; gap: 8px; }
+    .badge-trusted { background: var(--teal-glow); color: var(--teal); font-size: 11px; padding: 4px 10px; border-radius: 20px; border: 1px solid rgba(0,201,177,0.25); display: flex; align-items: center; gap: 4px; font-weight: 600; }
+    .avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--orange), var(--yellow)); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: white; cursor: pointer; transition: transform 0.15s; }
+    .avatar:hover { transform: scale(1.1); }
+    .donate-btn-top { background: rgba(0,201,177,0.12); border: 1px solid rgba(0,201,177,0.3); color: var(--teal); padding: 5px 12px; border-radius: var(--radius); font-size: 11px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: all 0.15s; font-family: 'DM Sans', sans-serif;}
+    .donate-btn-top:hover { background: rgba(0,201,177,0.2); box-shadow: 0 0 10px rgba(0,201,177,0.2); }
+
+    /* MAIN */
+    .main { display: grid; grid-template-columns: 1fr 360px; gap: 0; height: calc(100vh - 54px); }
+    .left-col { display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+    .right-col { border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; background: var(--bg2); transition: all 0.2s; }
+    
+    @media (min-width: 821px) {
+      .main.hide-panel { grid-template-columns: 1fr; }
+      .main.hide-panel .right-col { display: none !important; }
+    }
+
+/* 1. MAP DASHBOARD FILTER BAR ONLY */
+.filter-bar { 
+  background: var(--bg2); 
+  border-bottom: 1px solid var(--border); 
+  padding: 10px 14px; 
+  display: flex; 
+  align-items: center; 
+  gap: 12px; 
+  flex-wrap: wrap; 
+  min-height: 52px;
+  box-sizing: border-box;
+}
+.filter-bar .filter-label { 
+  font-size: 11px; 
+  color: var(--text3); 
+  font-weight: 600; 
+  text-transform: uppercase; 
+  letter-spacing: 0.5px; 
+  display: inline-flex; 
+  align-items: center; 
+  gap: 4px; 
+  margin: 0;
+}
+.filter-bar .filter-select { 
+  font-size: 12px; 
+  padding: 0 10px; 
+  border-radius: var(--radius); 
+  border: 1px solid var(--border); 
+  background: var(--surface); 
+  color: var(--text); 
+  height: 32px; 
+  cursor: pointer; 
+  font-family: 'DM Sans', sans-serif; 
+  box-sizing: border-box;
+}
+.filter-bar .filter-select:focus { outline: none; border-color: var(--teal); }
+.filter-bar .filter-chips { 
+  display: flex; 
+  gap: 6px; 
+  flex-wrap: wrap; 
+  align-items: center;
+}
+.filter-bar .chip { 
+  display: inline-flex; 
+  align-items: center; 
+  justify-content: center;
+  gap: 4px; 
+  padding: 0 12px; 
+  height: 32px;
+  border-radius: 20px; 
+  font-size: 11px; 
+  font-weight: 600; 
+  border: 1px solid var(--border); 
+  cursor: pointer; 
+  background: var(--surface); 
+  color: var(--text2); 
+  transition: all 0.15s; 
+  box-sizing: border-box;
+  margin: 0;
+  line-height: 1;
+}
+.filter-bar .chip.on { background: rgba(255,59,92,0.12); border-color: rgba(255,59,92,0.4); color: var(--red); }
+.filter-bar .chip i { font-size: 13px; display: inline-flex; align-items: center; }
+
+.filter-bar .search-box { 
+  display: flex; 
+  align-items: center; 
+  gap: 6px; 
+  padding: 0 10px; 
+  border-radius: var(--radius); 
+  border: 1px solid var(--border); 
+  background: var(--surface); 
+  flex: 1; 
+  min-width: 150px; 
+  max-width: 220px; 
+  height: 32px;
+  box-sizing: border-box;
+}
+.filter-bar .search-box input { 
+  border: none; 
+  outline: none; 
+  font-size: 12px; 
+  background: transparent; 
+  color: var(--text); 
+  width: 100%; 
+  font-family: 'DM Sans', sans-serif; 
+  height: 100%;
+}
+
+
+/* 2. MISSION PAGE FILTER BAR ONLY */
+.tasks-view { flex: 1; overflow-y: auto; padding: 14px; }
+
+.tasks-filter-bar { 
+  display: flex; 
+  align-items: center;       /* Forces the "Filter:" text and chips to sit on the exact same line */
+  gap: 6px; 
+  padding: 10px 14px; 
+  border-bottom: 1px solid var(--border); 
+  background: var(--bg2); 
+  flex-wrap: wrap; 
+  min-height: 52px;
+  box-sizing: border-box;
+}
+.tasks-filter-bar span {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+.tasks-filter-bar .filter-chip { 
+  display: inline-flex;      /* Uses flex alignment internally for text baseline corrections */
+  align-items: center; 
+  justify-content: center;
+  height: 32px;              /* Pixel match with dashboard elements */
+  padding: 0 12px; 
+  border-radius: 20px; 
+  font-size: 11px; 
+  font-weight: 600; 
+  border: 1px solid var(--border); 
+  cursor: pointer; 
+  background: var(--surface); 
+  color: var(--text2); 
+  transition: all 0.15s; 
+  box-sizing: border-box;
+  margin: 0;
+  line-height: 1;            /* Normalizes native browser font-offsets inside buttons */
+}
+.tasks-filter-bar .filter-chip.active { 
+  background: var(--orange-glow); 
+  border-color: rgba(255,90,31,0.4); 
+  color: var(--orange); 
+}
+
+    
+  .search-box input::placeholder { color: var(--text3); }
+    .search-box { 
+      display: flex; 
+      align-items: center; 
+      gap: 6px; 
+      padding: 0 10px; 
+      border-radius: var(--radius); 
+      border: 1px solid var(--border); 
+      background: var(--surface); 
+      flex: 1; 
+      min-width: 150px; 
+      max-width: 220px; 
+      height: 30px;       /* Explicit height matches filter select precisely */
+    }
+    .search-box input { 
+      border: none; 
+      outline: none; 
+      font-size: 12px; 
+      background: transparent; 
+      color: var(--text); 
+      width: 100%; 
+      font-family: 'DM Sans', sans-serif; 
+      height: 100%;       /* Injects matching inner dimensions */
+    }
+    .search-box input::placeholder { color: var(--text3); }
+
+    .map-area { position: relative; flex: 1; background: var(--bg); overflow: hidden; }
+    #googleMap { width: 100%; height: 100%; position: absolute; inset: 0; }
+
+    .map-legend { position: absolute; bottom: 14px; left: 14px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; font-size: 11px; box-shadow: 0 4px 20px rgba(0,0,0,0.4); z-index: 20; }
+    .map-legend h4 { font-size: 10px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+    .legend-row { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; color: var(--text2); }
+    .legend-row:last-child { margin-bottom: 0; }
+
+    /* LEGEND DOTS WITH CLIP PATH SHAPES */
+    .leg-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .leg-dot.triangle { border-radius: 0; clip-path: polygon(50% 0%, 0% 100%, 100% 100%); width: 12px; height: 11px; }
+    .leg-dot.rect { border-radius: 2px; width: 13px; height: 8px; }
+    .leg-dot.arrow { border-radius: 0; clip-path: polygon(50% 0%, 0% 100%, 50% 75%, 100% 100%); width: 11px; height: 12px; }
+
+    /* HEATMAP TOGGLE BUTTON */
+    .heatmap-toggle-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text2);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+      white-space: nowrap;
+    }
+    .heatmap-toggle-btn:hover { background: var(--surface); color: var(--text); border-color: var(--text3); }
+    .heatmap-toggle-btn.active {
+      background: rgba(255,90,31,0.15);
+      border-color: rgba(255,90,31,0.5);
+      color: var(--orange);
+      box-shadow: 0 4px 20px rgba(255,90,31,0.2);
+    }
+    .heatmap-toggle-btn .toggle-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--text3);
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+    .heatmap-toggle-btn.active .toggle-dot {
+      background: var(--orange);
+      animation: pulse-anim 1.5s ease-in-out infinite;
+    }
+
+    /* HEATMAP CANVAS OVERLAY */
+    #heatmapCanvas {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: none;
+      transition: opacity 0.4s;
+    }
+    #heatmapCanvas.visible { display: block; }
+
+    /* HEATMAP LEGEND (shown only in heatmap mode) */
+    .heatmap-legend {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      z-index: 25;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      font-size: 11px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+      display: none;
+    }
+    .heatmap-legend.visible { display: block; }
+    .heatmap-legend h4 { font-size: 10px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+    .heatmap-legend-scale {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .heatmap-gradient-bar {
+      width: 100px;
+      height: 10px;
+      border-radius: 5px;
+      background: linear-gradient(to right, #22c55e, #eab308, #f97316, #dc2626);
+    }
+    .heatmap-legend-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 4px;
+      font-size: 10px;
+      color: var(--text3);
+    }
+
+    .notif-banner { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: var(--bg3); border: 1px solid var(--yellow); border-radius: var(--radius-lg); padding: 12px 16px; display: flex; align-items: center; gap: 10px; font-size: 12px; z-index: 200; box-shadow: 0 8px 30px rgba(0,0,0,0.5); min-width: 300px; max-width: 460px; color: var(--text); }
+    .notif-icon { color: var(--yellow); font-size: 20px; flex-shrink: 0; }
+    .notif-text { flex: 1; line-height: 1.5; }
+    .notif-close { cursor: pointer; color: var(--text3); font-size: 16px; flex-shrink: 0; }
+    .notif-close:hover { color: var(--text); }
+
+    /* STATS BAR */
+    .stats-bar { background: var(--bg2); border-top: 1px solid var(--border); padding: 10px 14px; display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }
+    .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+    .stat-card.red-accent::before { background: var(--red); } .stat-card.teal-accent::before { background: var(--teal); } .stat-card.yellow-accent::before { background: var(--yellow); } .stat-card.blue-accent::before { background: var(--blue); }
+    .stat-num { font-family: 'Bebas Neue', sans-serif; font-size: 28px; letter-spacing: 1px; color: var(--text); line-height: 1; }
+    .stat-num.red { color: var(--red); } .stat-num.teal { color: var(--teal); } .stat-num.yellow { color: var(--yellow); } .stat-num.sm { font-size: 16px; line-height: 1.5; }
+    .stat-lbl { font-size: 11px; color: var(--text2); margin-top: 3px; font-weight: 500; }
+    .stat-sub { font-size: 10px; font-weight: 600; color: var(--red); margin-top: 6px; display: flex; align-items: center; gap: 3px; font-family: 'Space Mono', monospace; }
+    .stat-sub.teal { color: var(--teal); }
+    .mini-chart { display: flex; align-items: flex-end; gap: 2px; height: 18px; margin-top: 6px; }
+    .mini-bar { flex: 1; background: var(--border); border-radius: 2px; }
+    .mini-bar.active { background: var(--teal); animation: pulseH 2s infinite alternate; }
+    @keyframes pulseH { 0% { height:30%; } 100% { height:90%; } }
+    .donation-item {display:flex; align-items:center; gap:4px; font-size:11px; color:var(--teal); font-weight:600; margin-top:3px;}
+
+    /* RIGHT PANEL */
+    .panel-tabs { display: flex; border-bottom: 1px solid var(--border); background: var(--bg2); flex-shrink: 0; }
+    .ptab { flex: 1; padding: 10px 0; text-align: center; font-size: 11px; font-weight: 600; cursor: pointer; color: var(--text2); border: none; border-bottom: 2px solid transparent; background: transparent; transition: all 0.15s; font-family: 'DM Sans', sans-serif; }
+    .ptab.active { color: var(--orange); border-bottom-color: var(--orange); }
+    .ptab:hover:not(.active) { color: var(--text); background: var(--surface); }
+    .panel-body { flex: 1; overflow-y: auto; padding: 12px; }
+
+    /* TASK CARDS */
+    .task-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px; cursor: pointer; transition: all 0.2s; }
+    .task-card:hover { border-color: var(--text3); background: var(--surface2); transform: translateY(-1px); }
+    .task-card.clickable-feed:hover { border-color: var(--orange); }
+    .task-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+    .task-title { font-size: 13px; font-weight: 600; color: var(--text); flex: 1; line-height: 1.4; }
+    .status-badge { font-size: 10px; padding: 3px 8px; border-radius: 20px; white-space: nowrap; flex-shrink: 0; font-weight: 700; font-family: 'Space Mono', monospace; }
+    .s-critical { background: rgba(255,59,92,0.15); color: var(--red); border: 1px solid rgba(255,59,92,0.3); }
+    .s-urgent { background: rgba(255,150,50,0.15); color: var(--orange); border: 1px solid rgba(255,150,50,0.3); }
+    .s-general { background: rgba(255,200,69,0.15); color: var(--yellow); border: 1px solid rgba(255,200,69,0.3); }
+    .s-active { background: rgba(78,158,255,0.12); color: var(--blue); border: 1px solid rgba(78,158,255,0.3); }
+    .s-done { background: var(--teal-glow); color: var(--teal); border: 1px solid rgba(0,201,177,0.3); }
+    .task-meta { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .meta-chip { font-size: 11px; color: var(--text2); display: flex; align-items: center; gap: 3px; }
+    .meta-chip i { font-size: 13px; }
+    .meta-chip.tag { color: var(--orange); font-weight: 600; }
+    .task-desc { font-size: 12px; color: var(--text2); line-height: 1.5; margin-bottom: 10px; }
+    .task-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .task-btn { flex: 1; padding: 7px 0; border-radius: var(--radius); border: 1px solid var(--border); font-size: 11px; font-weight: 600; cursor: pointer; background: var(--surface); color: var(--text2); display: flex; align-items: center; justify-content: center; gap: 4px; transition: all 0.15s; font-family: 'DM Sans', sans-serif; min-width: 80px; }
+    .task-btn:hover:not(.accept):not(.accepted):not(.solve-btn) { background: var(--surface2); color: var(--text); border-color: var(--text3); }
+    .task-btn.accept { background: var(--orange); border-color: var(--orange); color: white; box-shadow: 0 0 12px rgba(255,90,31,0.3); }
+    .task-btn.accept:hover { background: #ff6b38; box-shadow: 0 0 18px rgba(255,90,31,0.45); }
+    .task-btn.accepted { background: var(--teal-glow); border-color: rgba(0,201,177,0.4); color: var(--teal); }
+    .task-btn.solve-btn { background: rgba(0,201,177,0.15); border-color: rgba(0,201,177,0.4); color: var(--teal); }
+    .task-btn.solve-btn:hover { background: rgba(0,201,177,0.25); box-shadow: 0 0 12px rgba(0,201,177,0.3); }
+    .task-btn.view-map-btn { background: rgba(78,158,255,0.1); border-color: rgba(78,158,255,0.3); color: var(--blue); }
+    .task-btn.view-map-btn:hover { background: rgba(78,158,255,0.2); }
+
+    .verification-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 600; }
+    .v-high { background: var(--teal-glow); color: var(--teal); border: 1px solid rgba(0,201,177,0.25); }
+    .v-low { background: var(--orange-glow); color: var(--orange); border: 1px solid rgba(255,90,31,0.25); }
+
+    .accepted-by-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: var(--bg3); border-radius: 8px; border: 1px solid rgba(0,201,177,0.2); margin-bottom: 8px; font-size: 11px; }
+    .accepted-by-row .ab-avatar { width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(135deg, var(--teal), var(--blue)); display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; color: white; flex-shrink: 0; }
+    .accepted-by-row .ab-info { flex: 1; }
+    .accepted-by-row .ab-name { font-weight: 700; color: var(--teal); }
+    .trust-score-mini { display: flex; align-items: center; gap: 3px; font-size: 10px; color: var(--yellow); font-family: 'Space Mono', monospace; }
+
+    /* TIMELINE PROGRESS */
+    .timeline-container { margin: 12px 0 8px 0; background: var(--bg3); padding: 12px 10px; border-radius: var(--radius); border: 1px solid var(--border); }
+    .stepper { display: flex; justify-content: space-between; position: relative; margin-top: 4px; }
+    .stepper::before { content: ''; position: absolute; top: 6px; left: 10px; right: 10px; height: 2px; background: var(--border); z-index: 1; }
+    .step-node { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; cursor: pointer; flex: 1; }
+    .step-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--surface); border: 2px solid var(--border); transition: all 0.2s; }
+    .step-node.active .step-dot { background: var(--teal); border-color: var(--teal); box-shadow: 0 0 0 3px rgba(0,201,177,0.15); }
+    .step-node.current .step-dot { background: var(--blue); border-color: var(--blue); animation: pulseDot 1.5s infinite; }
+    .step-lbl { font-size: 9px; margin-top: 6px; color: var(--text3); font-weight: 600; font-family: 'Space Mono', monospace; text-align: center; }
+    .step-node.active .step-lbl { color: var(--teal); }
+    .step-node.current .step-lbl { color: var(--blue); font-weight: 700; }
+    @keyframes pulseDot { 0% {box-shadow: 0 0 0 0 rgba(78,158,255,0.4);} 70% {box-shadow: 0 0 0 6px rgba(78,158,255,0);} 100% {box-shadow: 0 0 0 0 rgba(78,158,255,0);} }
+
+    /* Comment */
+    .comment-area { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px; display: none; }
+    .comment-area.open { display: block; }
+    .comment-item { display: flex; gap: 8px; margin-bottom: 7px; align-items: flex-start; }
+    .c-avatar { width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(135deg, var(--orange), var(--yellow)); display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; color: white; flex-shrink: 0; }
+    .c-text { font-size: 11px; color: var(--text2); line-height: 1.4; background: var(--bg3); padding: 5px 9px; border-radius: 6px; border: 1px solid var(--border); flex: 1; }
+    .c-name { font-weight: 700; color: var(--text); margin-right: 5px; }
+    .comment-form { display: flex; gap: 6px; margin-top: 8px; }
+    .comment-form textarea { flex: 1; padding: 7px 10px; border-radius: var(--radius); border: 1px solid var(--border); font-size: 11px; resize: none; height: 34px; background: var(--surface); color: var(--text); font-family: 'DM Sans', sans-serif; }
+    .comment-form textarea:focus { outline: none; border-color: var(--teal); }
+    .comment-form button { padding: 0 14px; border-radius: var(--radius); background: var(--teal); border: none; color: #0a1a17; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .comment-form button:hover { background: #00e0c5; }
+
+    /* FORMS UI */
+    .form-tabs-container { display: flex; border-bottom: 1px solid var(--border); background: var(--bg2); flex-shrink: 0; padding: 0 8px; }
+    .form-type-tab { flex: 1; padding: 14px 4px; font-size: 12px; font-weight: 600; border: none; border-bottom: 2px solid transparent; background: transparent; cursor: pointer; color: var(--text3); display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s ease; font-family: 'DM Sans', sans-serif; }
+    .form-type-tab.active { border-bottom-color: var(--orange); color: var(--orange); }
+    .form-type-tab:hover:not(.active) { color: var(--text); background: var(--surface); }
+    
+    .sos-form-container { max-width: 680px; margin: 0 auto; padding: 24px 16px; width: 100%; }
+    .form-row { margin-bottom: 20px; }
+    .form-label { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.8px; }
+    .form-input { width: 100%; padding: 12px; border-radius: var(--radius); border: 1px solid var(--border); font-size: 13px; background: var(--surface); color: var(--text); font-family: 'DM Sans', sans-serif; transition: border-color 0.2s; line-height: 1.5; }
+    .form-input:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-glow); }
+    .form-input::placeholder { color: var(--text3); }
+    .form-select { width: 100%; padding: 0 12px; border-radius: var(--radius); border: 1px solid var(--border); font-size: 12px; cursor: pointer; background: var(--surface); color: var(--text); height: 38px; font-family: 'DM Sans', sans-serif; }
+    .form-select:focus { outline: none; border-color: var(--teal); }
+    
+    .radio-group { display: grid; gap: 8px; width: 100%; }
+    .radio-group.col-2 { grid-template-columns: repeat(2, 1fr); }
+    .radio-group.col-3 { grid-template-columns: repeat(3, 1fr); }
+    .radio-opt { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 14px; border-radius: var(--radius); border: 1px solid var(--border); cursor: pointer; font-size: 12px; font-weight: 500; color: var(--text2); background: var(--surface); transition: all 0.15s ease; font-family: 'DM Sans', sans-serif; }
+    .radio-opt.sel { background: var(--orange-glow); border-color: var(--orange); color: var(--orange); font-weight: 600; box-shadow: 0 0 0 1px var(--orange); }
+    .radio-opt:hover:not(.sel) { background: var(--surface2); color: var(--text); border-color: var(--text3); }
+    
+    .voice-btn { width: 100%; padding: 10px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; font-weight: 500; transition: all 0.15s ease; font-family: 'DM Sans', sans-serif; }
+    .voice-btn:hover { background: var(--surface2); border-color: var(--text3); }
+    .voice-btn i { font-size: 14px; color: var(--red); }
+    .voice-btn.recording { background: rgba(255,59,92,0.12); color: var(--red); border-color: rgba(255,59,92,0.4); animation: flash 1s infinite; }
+    @keyframes flash { 50% { opacity:0.6; } }
+    
+    .upload-zone { border: 2px dashed var(--border); border-radius: var(--radius-lg); padding: 24px 16px; text-align: center; color: var(--text); font-size: 12px; cursor: pointer; background: var(--surface); transition: all 0.2s ease; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .upload-zone:hover { border-color: var(--blue); background: var(--surface2); }
+    
+    .minimap-picker-box { padding: 0; overflow: hidden; height: 220px; position: relative; border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,0.5); }
+    
+    .tag-input-wrap { display: flex; flex-wrap: wrap; gap: 4px; padding: 7px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); align-items: center; min-height: 38px; cursor: text; transition: border-color 0.2s; }
+    .tag-input-wrap:focus-within { border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-glow); }
+    .tag-pill { background: var(--orange-glow); color: var(--orange); border: 1px solid rgba(255,90,31,0.3); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; display: flex; align-items: center; gap: 4px; }
+    .tag-pill i { cursor: pointer; font-size: 12px; margin-left: 2px; }
+    .tag-pill i:hover { color: var(--red); }
+    .tag-inp { border: none; outline: none; font-size: 12px; background: transparent; color: var(--text); min-width: 80px; flex: 1; font-family: 'DM Sans', sans-serif; }
+    
+    .submit-btn { width: 100%; padding: 14px 20px; border-radius: var(--radius); border: none; color: white; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease; font-family: 'DM Sans', sans-serif; letter-spacing: 0.5px; box-shadow: 0 4px 12px rgba(255,59,92,0.2); }
+    .submit-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(255,59,92,0.3); }
+
+    .alert-pulse-btn {
+      background-color: #dc3545 !important;
+      color: #ffffff !important;
+      font-weight: 700 !important;
+      padding: 6px 14px !important;
+      border-radius: 6px !important;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s ease-in-out;
+      animation: alert-glow 2s infinite ease-in-out;
+    }
+
+    .alert-pulse-btn:hover {
+      background-color: #bd2130 !important;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(220, 53, 69, 0.4);
+    }
+
+    .alert-pulse-btn i { font-size: 16px; }
+
+    @keyframes alert-glow {
+      0% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.5); }
+      70% { box-shadow: 0 0 0 8px rgba(220, 53, 69, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
+    }
+
+    /* MISSIONS VIEW */
+    .tasks-view { flex: 1; overflow-y: auto; padding: 14px; }
+    .tasks-filter-bar { display: flex; gap: 6px; padding: 12px 14px; border-bottom: 1px solid var(--border); background: var(--bg2); flex-wrap: wrap; }
+    .tasks-filter-bar .filter-chip { padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; border: 1px solid var(--border); cursor: pointer; background: var(--surface); color: var(--text2); transition: all 0.15s; }
+    .tasks-filter-bar .filter-chip.active { background: var(--orange-glow); border-color: rgba(255,90,31,0.4); color: var(--orange); }
+
+    /* PROFILE MODAL */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 1000; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+    .modal-overlay.hidden { display: none; }
+    .profile-modal { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); width: 420px; max-width: 95vw; max-height: 90vh; overflow-y: auto; }
+    .profile-header { padding: 24px 24px 0; display: flex; align-items: flex-start; gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 20px; margin-bottom: 0; position: relative; }
+    .profile-avatar-lg { width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, var(--orange), var(--yellow)); display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; color: white; flex-shrink: 0; }
+    .profile-close { position: absolute; top: 16px; right: 16px; background: var(--surface); border: 1px solid var(--border); color: var(--text2); width: 28px; height: 28px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+    .profile-close:hover { color: var(--text); }
+    .profile-name { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 1px; margin-bottom: 2px; }
+    .profile-role { font-size: 12px; color: var(--teal); font-weight: 600; margin-bottom: 8px; }
+    .trust-score-bar { display: flex; align-items: center; gap: 8px; }
+    .trust-label { font-size: 11px; color: var(--text3); font-weight: 600; white-space: nowrap; }
+    .trust-track { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+    .trust-fill { height: 100%; background: linear-gradient(90deg, var(--teal), var(--yellow)); border-radius: 3px; transition: width 0.8s ease; }
+    .trust-val { font-size: 11px; font-family: 'Space Mono', monospace; color: var(--yellow); font-weight: 700; white-space: nowrap; }
+    .profile-body { padding: 16px 24px 24px; }
+    .profile-stats-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 16px; }
+    .p-stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; text-align: center; }
+    .p-stat-num { font-family: 'Bebas Neue', sans-serif; font-size: 26px; color: var(--orange); line-height: 1; }
+    .p-stat-lbl { font-size: 10px; color: var(--text3); margin-top: 3px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+    .profile-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+    .profile-badge { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 4px 10px; font-size: 11px; font-weight: 600; display: flex; align-items: center; gap: 4px; }
+    .profile-section-title { font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+    .activity-log { display: flex; flex-direction: column; gap: 6px; max-height: 160px; overflow-y: auto; }
+    .activity-log-item { font-size: 11px; color: var(--text2); padding: 7px 10px; background: var(--surface); border-radius: 7px; border: 1px solid var(--border); display: flex; gap: 8px; }
+    .activity-log-item i { color: var(--teal); font-size: 13px; flex-shrink: 0; }
+
+    /* QUICK ALERT MODAL / DONATION MODAL */
+    .quick-alert-modal { background: var(--bg2); border: 1px solid rgba(0,201,177,0.4); border-radius: var(--radius-lg); width: 400px; max-width: 95vw; padding: 24px; }
+    .qa-header { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+    .qa-header i { font-size: 24px; color: var(--teal); }
+    .qa-header h3 { font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 1.5px; }
+    .qa-header p { font-size: 11px; color: var(--text2); }
+    .qa-row { margin-bottom: 12px; }
+    .qa-label { font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 5px; display: block; }
+    .qa-input { width: 100%; padding: 8px 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12px; font-family: 'DM Sans', sans-serif; }
+    .qa-input:focus { outline: none; border-color: var(--teal); }
+    .qa-actions { display: flex; gap: 8px; margin-top: 14px; }
+    .qa-cancel { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text2); font-size: 12px; font-weight: 700; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+    .qa-submit { flex: 2; padding: 10px; border-radius: 8px; border: none; background: var(--teal); color: #0a1a17; font-size: 12px; font-weight: 700; cursor: pointer; font-family: 'DM Sans', sans-serif; box-shadow: 0 0 16px rgba(0,201,177,0.3); }
+    .qa-submit:hover { background: #00e0c5; }
+    .qa-assist-btn { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:14px 10px; border-radius:var(--radius); border:1px solid var(--border); background:var(--surface); color:var(--text); font-size:13px; font-weight:600; cursor:pointer; transition:all 0.15s; font-family:'DM Sans',sans-serif; text-align:center; }
+    .qa-assist-btn:hover { background:var(--surface2); border-color:var(--text3); transform:translateY(-1px); box-shadow:0 4px 14px rgba(0,0,0,0.3); }
+    .qa-hazard-btn { flex-direction:row; justify-content:flex-start; gap:10px; padding:12px 14px; }
+    .qa-hazard-btn:hover { border-color:var(--yellow); background:rgba(255,200,69,0.06); }
+
+    /* MOBILE NAV */
+    .mobile-nav { display: none; background: var(--bg2); border-top: 1px solid var(--border); position: fixed; bottom: 0; left: 0; right: 0; height: 58px; z-index: 1000; justify-content: space-around; align-items: center; }
+    .mobile-nav-btn { background: transparent; border: none; color: var(--text3); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; gap: 3px; cursor: pointer; flex: 1; height: 100%; font-family: 'DM Sans', sans-serif; transition: color 0.15s; }
+    .mobile-nav-btn.active { color: var(--orange); }
+    .mobile-nav-btn i { font-size: 18px; }
+    /* Core structure shared by both active action buttons inside feed cards */
+    .task-card .task-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;                 /* Absolute matching height scale */
+      padding: 0 12px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: var(--radius); /* Leverages system curvature settings */
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: 'DM Sans', sans-serif;
+      border: 1px solid transparent;
+      box-sizing: border-box;       /* Ensures exact padding distribution */
+    }
+
+    /* Specific styling for the View on Map action button */
+    .task-card .view-map-action {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text2);
+    }
+
+    .task-card .view-map-action:hover {
+      background: var(--surface2);
+      color: var(--text);
+      border-color: rgba(255,255,255,0.15);
+    }
+
+    /* Specific styling for the Accept Mission action button */
+    .task-card .task-btn.accept {
+      background: var(--orange);     /* Or your dedicated rescue color flag */
+      color: #0a0d11;
+    }
+
+    .task-card .task-btn.accept:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+
+    .feed-section-label { font-size: 10px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; padding: 4px 0 8px; display: flex; align-items: center; gap: 5px; }
+    .feed-section-label::before { content: ''; display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--red); animation: pulse-anim 1.5s ease-in-out infinite; }
+    .view-map-hint { font-size: 10px; color: var(--blue); display: flex; align-items: center; gap: 3px; padding: 2px 6px; background: rgba(78,158,255,0.08); border-radius: 4px; border: 1px solid rgba(78,158,255,0.2); cursor: pointer; font-weight: 600; }
+    .view-map-hint:hover { background: rgba(78,158,255,0.15); }
+
+    @media (max-width: 820px) {
+      .main { grid-template-columns: 1fr !important; height: auto; padding-bottom: 58px; }
+      .right-col { border-left: none; border-top: 1px solid var(--border); height: 420px; }
+      .stats-bar { grid-template-columns: repeat(2,1fr); }
+      .nav-tabs { display: none; }
+      .mobile-nav { display: flex; }
+      .left-col { display: none; }
+      .left-col.active-view { display: flex; height: calc(100vh - 112px); }
+      .right-col { display: none !important; }
+      .right-col.active-view { display: flex !important; height: calc(100vh - 112px); }
+      #panel-container { display: none; }
+      #panel-container.active-view { display: flex; }
+    }
+
+    @media (max-width: 480px) {
+      .stats-bar { grid-template-columns: 1fr; }
+      .topbar { padding: 0 10px; height: 50px; }
+      .logo { font-size: 18px; letter-spacing: 1px; }
+      .donate-btn-top { padding: 5px 8px; font-size: 10px; }
+      .donate-btn-top span { display: none; }
+      .radio-group.col-2, .radio-group.col-3 { grid-template-columns: 1fr; }
+      .profile-stats-grid { grid-template-columns: 1fr; }
+      .minimap-picker-box { height: 160px; }
+      .qa-actions { flex-direction: column; }
+      .notif-banner { width: 90%; min-width: auto; left: 5%; transform: none; font-size: 11px; flex-wrap: wrap; }
+      .form-tabs-container { flex-wrap: wrap; }
+      .form-type-tab { flex: 1 1 30%; font-size: 11px; padding: 10px 2px; }
+      .main { height: calc(100vh - 50px); }
+      .left-col.active-view { height: calc(100vh - 108px); }
+      .right-col.active-view { height: calc(100vh - 108px); }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:14px">
+      <div class="logo">
+        <div class="logo-icon"><i class="ti ti-shield-bolt" style="font-size:16px"></i></div>
+        RESQNET 
+      </div>
+      <div class="live-dot">ACTIVE</div>
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-tab alert-pulse-btn" onclick="openQuickAlertModal()">
+        <i class="ti ti-alert-circle"></i>Quick Alert
+      </button> &nbsp;
+      <button class="nav-tab active" onclick="switchNav(this,'dashboard')"><i class="ti ti-map-2"></i>Map Dashboard</button>
+      <button class="nav-tab" onclick="switchNav(this,'sos')"><i class="ti ti-alert-octagon"></i>Broadcast Forms</button>
+      <button class="nav-tab" onclick="switchNav(this,'tasks')"><i class="ti ti-checkbox"></i>Missions</button>
+    </div>
+    <div class="user-area">
+      <button class="donate-btn-top" onclick="openDonationModal()"><i class="ti ti-gift" style="font-size:14px"></i> <span>Donate Resources</span></button>
+      <span class="badge-trusted"><i class="ti ti-shield-check" style="font-size:12px"></i>Trusted Responder</span>
+      <div class="avatar" title="View Profile" onclick="openProfile()">SR</div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="left-col active-view" id="view-dashboard">
+      <div class="filter-bar">
+        <span class="filter-label"><i class="ti ti-filter" style="font-size:13px"></i> Filter:</span>
+        <select class="filter-select" id="typeFilter" onchange="applyFilter()">
+          <option value="all">All Request Types</option>
+          <option value="medical">Medical Aid</option>
+          <option value="food">Food / Water</option>
+          <option value="rescue">Need Evacuation</option>
+          <option value="shelter">Temporary Shelter</option>
+        </select>
+        <div class="search-box">
+          <i class="ti ti-hash" style="font-size:14px;color:var(--text3)"></i>
+          <input type="text" placeholder="Search #tags e.g. #Flood2026" id="hashSearch" oninput="applyFilter()">
+        </div>
+        <div class="filter-chips">
+          <button class="chip on" data-type="sos" onclick="toggleChip(this)"><i class="ti ti-bell-ringing"></i>SOS Signals</button>
+          <button class="chip on" data-type="safe" onclick="toggleChip(this)"><i class="ti ti-building-community"></i>Safe Zones</button>
+          <button class="chip on" data-type="block" onclick="toggleChip(this)"><i class="ti ti-barrier-block"></i>Hazards</button>
+        </div>
+      </div>
+
+      <div class="map-area" id="mapArea">
+        <div id="googleMap"></div>
+
+        <!-- HEATMAP CANVAS OVERLAY -->
+        <canvas id="heatmapCanvas"></canvas>
+
+        <!-- HEATMAP TOGGLE BUTTON -->
+        <button class="heatmap-toggle-btn" id="heatmapToggleBtn" onclick="toggleHeatmap()">
+          <span class="toggle-dot"></span>
+          🔥 Toggle Heatmap View
+        </button>
+
+        <div class="map-legend" id="mapPinLegend">
+          <h4>Map Legend</h4>
+          <div class="legend-row"><span class="leg-dot" style="background:var(--red)"></span>SOS Distress Call</div>
+          <div class="legend-row"><span class="leg-dot triangle" style="background:var(--teal)"></span>Evacuation Center</div>
+          <div class="legend-row"><span class="leg-dot rect" style="background:var(--yellow)"></span>Road Hazards</div>
+          <div class="legend-row"><span class="leg-dot arrow" style="background:var(--blue)"></span>Your Position</div>
+        </div>
+
+        <!-- HEATMAP LEGEND (shown when heatmap is active) -->
+        <div class="heatmap-legend" id="heatmapLegend">
+          <h4>SOS Signal Density</h4>
+          <div class="heatmap-gradient-bar"></div>
+          <div class="heatmap-legend-labels">
+            <span>Low</span><span>Moderate</span><span>High</span><span>Critical</span>
+          </div>
+          <div style="font-size:10px;color:var(--text3);margin-top:7px;line-height:1.5">
+            Hotter zones = more SOS signals<br>
+            Individual pins hidden for clarity
+          </div>
+        </div>
+
+        <div class="notif-banner" id="notifBanner" style="display:none;">
+          <i class="ti ti-route-2 notif-icon"></i>
+          <div class="notif-text" id="distanceAlertText"><strong>Safe Navigation Active.</strong> Route calculated safely around blocks.</div>
+          <i class="ti ti-x notif-close" onclick="closeNotif()"></i>
+        </div>
+      </div>
+
+      <div class="stats-bar">
+        <div class="stat-card red-accent">
+          <div><div class="stat-num red" id="s1">9</div><div class="stat-lbl">Active SOS Alerts</div></div>
+          <div class="stat-sub"><i class="ti ti-map-pin" style="font-size:10px"></i> Nationwide Tracker</div>
+        </div>
+        <div class="stat-card teal-accent">
+          <div><div class="stat-num teal" id="s2">1</div><div class="stat-lbl">Rescues In Progress</div></div>
+          <div class="mini-chart">
+            <div class="mini-bar active" style="height:40%"></div><div class="mini-bar active" style="height:70%"></div>
+            <div class="mini-bar active" style="height:55%"></div><div class="mini-bar active" style="height:85%"></div>
+            <div class="mini-bar active" style="height:60%"></div>
+          </div>
+        </div>
+        <div class="stat-card yellow-accent">
+          <div><div class="stat-lbl" style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:6px"><i class="ti ti-building-warehouse"></i> Available Resources</div></div>
+          <div>
+            <div class="donation-item"><i class="ti ti-circle-check"></i> <span id="lbl-water">200</span> Water Bottles</div>
+            <div class="donation-item"><i class="ti ti-circle-check"></i> <span id="lbl-food">50</span> Food Packs</div>
+            <div class="donation-item"><i class="ti ti-circle-check"></i> <span id="lbl-blanket">30</span> Blankets</div>
+            <div class="donation-item"><i class="ti ti-circle-check"></i> <span id="lbl-boat">2</span> MedicineBoats</div>
+          </div>
+        </div>
+        <div class="stat-card blue-accent">
+          <div><div class="stat-num sm" style="color:var(--blue)">5 Centers</div><div class="stat-lbl">Evacuation Capacity</div></div>
+          <div class="stat-sub teal"><i class="ti ti-circle-check" style="font-size:10px"></i> 42% capacity remaining</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="left-col" id="view-sos" style="display:none; flex-direction:column; background: var(--bg); overflow:hidden;">
+      <div class="form-tabs-container">
+        <button class="form-type-tab active" id="ftab-sos" onclick="switchFormType('sos')">
+          <i class="ti ti-alert-octagon"></i> SOS Distress
+        </button>
+        <button class="form-type-tab" id="ftab-hazard" onclick="switchFormType('hazard')">
+          <i class="ti ti-barrier-block"></i> Report Hazard
+        </button>
+        <button class="form-type-tab" id="ftab-safe" onclick="switchFormType('safe')">
+          <i class="ti ti-building-community"></i> Update Safe Zone
+        </button>
+      </div>
+
+      <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; overflow:hidden;">
+
+        <div style="overflow-y:auto; border-right:1px solid var(--border); padding:20px 20px 20px;">
+
+          <div id="form-block-sos" style="display:block;">
+            <p style="font-size:12px;color:var(--text2);line-height:1.4;margin-bottom:16px;">Centralize your distress signal to alert surrounding volunteers and authorities immediately.</p>
+
+            <div style="margin-bottom:14px;">
+              <label class="form-label" style="margin-bottom:6px;">Incident Title</label>
+              <input type="text" class="form-input" id="sosTitle" placeholder="e.g., Family trapped in rising waters" style="padding:9px 10px;font-size:12px;">
+            </div>
+
+            <div style="margin-bottom:14px;">
+              <label class="form-label" style="margin-bottom:6px;">Urgency Level</label>
+              <select class="form-select" id="formSosUrgency" style="height:36px;font-size:12px;">
+                <option value="critical">🔴 Critical — Threat to life</option>
+                <option value="urgent">🟠 Urgent — Timely Intervention</option>
+                <option value="general">🟡 General — Stable Situation</option>
+              </select>
+            </div>
+
+            <div style="margin-bottom:14px;">
+              <label class="form-label" style="margin-bottom:6px;">Type of Assistance Required</label>
+              <div class="radio-group col-2" id="needGroup" style="gap:6px;">
+                <button type="button" class="radio-opt sel" onclick="selectNeed(this,'medical')" style="padding:8px 10px;"><i class="ti ti-ambulance"></i> Medical Aid</button>
+                <button type="button" class="radio-opt" onclick="selectNeed(this,'food')" style="padding:8px 10px;"><i class="ti ti-soup"></i> Food / Water</button>
+                <button type="button" class="radio-opt" onclick="selectNeed(this,'rescue')" style="padding:8px 10px;"><i class="ti ti-ship"></i> Need Evacuation</button>
+                <button type="button" class="radio-opt" onclick="selectNeed(this,'shelter')" style="padding:8px 10px;"><i class="ti ti-tent"></i> Temporary Shelter</button>
+              </div>
+            </div>
+
+            <div style="margin-bottom:14px;">
+              <label class="form-label" style="margin-bottom:6px;">Situation Description</label>
+              <textarea class="form-input" rows="3" id="sosDescription" placeholder="Provide full context here (e.g., Home trapped under monsoon flood waters...)" style="padding:9px 10px;font-size:12px;resize:none;"></textarea>
+              <div class="voice-input-container" style="margin-top:6px;">
+                <button class="voice-btn" id="voiceRecordBtn" type="button" onclick="startVoiceMock('sosDescription')" style="padding:7px;font-size:11px;">
+                  <i class="ti ti-microphone"></i><span id="voiceStatusText">Enable Voice Note Input</span>
+                </button>
+              </div>
+            </div>
+
+            <div style="margin-bottom:14px;">
+              <label class="form-label" style="margin-bottom:6px;">Hashtag Metadata Tags</label>
+              <div class="tag-input-wrap" id="tagWrap" onclick="document.getElementById('tagInp').focus()" style="min-height:34px;">
+                <span class="tag-pill">#Flood2026<i class="ti ti-x" onclick="removeTag(this)"></i></span>
+                <span class="tag-pill">#Emergency<i class="ti ti-x" onclick="removeTag(this)"></i></span>
+                <input type="text" class="tag-inp" id="tagInp" placeholder="Add tag + Enter…" onkeydown="addTag(event)">
+              </div>
+            </div>
+          </div>
+
+          <div id="form-block-hazard" style="display:none;">
+            <div style="margin-bottom:14px;">
+              <label class="form-label" style="margin-bottom:6px;">Hazard Title</label>
+              <input type="text" class="form-input" id="hazardTitle" placeholder="e.g., Highway Blocked by Landslide" style="padding:9px 10px;font-size:12px;">
+              <p style="font-size:11px;color:var(--text2);margin-top:5px;line-height:1.4;">Help map local hazards by marking road blocks, flooding, or landslides.</p>
+            </div>
+            <div style="margin-bottom:14px;">
+              <label class="form-label" style="margin-bottom:6px;">Hazard Category</label>
+              <div class="radio-group col-3" id="hazardTypeGroup" style="gap:6px;">
+                <button type="button" class="radio-opt sel" onclick="selectHazardType(this)" style="padding:7px 6px;font-size:11px;"><i class="ti ti-mountain"></i> Landslide</button>
+                <button type="button" class="radio-opt" onclick="selectHazardType(this)" style="padding:7px 6px;font-size:11px;"><i class="ti ti-waves"></i> Flooded</button>
+                <button type="button" class="radio-opt" onclick="selectHazardType(this)" style="padding:7px 6px;font-size:11px;"><i class="ti ti-road-off"></i> Closure</button>
+              </div>
+            </div>
+            <div style="margin-bottom:14px;">
+              <label class="form-label" style="margin-bottom:6px;">Hazard Details</label>
+              <textarea class="form-input" rows="4" id="hazardDescription" placeholder="Describe obstruction (e.g., Mudslide blocking double lanes...)" style="padding:9px 10px;font-size:12px;resize:none;"></textarea>
+            </div>
+          </div>
+
+          <div id="form-block-safe" style="display:none;">
+            <h2 style="font-size:15px;font-weight:700;color:var(--teal);margin-bottom:5px;">Update Emergency Evacuation Center Status</h2>
+            <p style="font-size:12px;color:var(--text2);line-height:1.4;margin-bottom:16px;">Select a registered safe zone to flag entry restrictions, saturation, or total resource exhaustion.</p>
+            <div style="margin-bottom:14px;">
+              <label class="form-label" style="margin-bottom:6px;">Target Safe Zone Center</label>
+              <select class="form-select" id="formSafeZoneSelect" style="height:36px;font-size:12px;">
+                <option value="101">Safe Zone 1 (Kedah Central Hub)</option>
+                <option value="102">Safe Zone 2 (Selangor Relief Base)</option>
+                <option value="103">Safe Zone 3 (Pahang East Coast)</option>
+                <option value="104">Safe Zone 4 (Segamat Johor Camp)</option>
+                <option value="105" selected>Safe Zone 5 (Kelantan Hub)</option>
+              </select>
+            </div>
+            <div style="margin-bottom:14px;">
+              <label class="form-label" style="margin-bottom:6px;">Operational Capacity Status</label>
+              <select class="form-select" id="formSafeZoneStatus" style="height:36px;font-size:12px;">
+                <option value="open">🟢 Active Hub — Space Available</option>
+                <option value="full">🔴 Full / Closed — Entry Prohibited</option>
+                <option value="critical">🟠 Critical — Resources Low</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-bottom:14px;">
+            <label class="form-label" style="margin-bottom:6px;"><i class="ti ti-photo"></i> Upload Evidence (Photo / Video)</label>
+            <div class="upload-zone" onclick="document.getElementById('fileInput').click()" style="padding:18px 12px;">
+              <i class="ti ti-cloud-upload" style="font-size:26px;margin-bottom:6px;color:var(--text3)"></i>
+              <span style="font-size:12px;">Drag & drop or click to upload</span>
+              <div style="font-size:11px;color:var(--text3);margin-top:2px;">PNG, JPG, MP4 up to 10MB</div>
+            </div>
+            <input type="file" id="fileInput" multiple accept="image/*,video/*" style="display:none" onchange="showFiles(this)">
+            <div id="fileList" style="margin-top:6px;font-size:11px;color:var(--text2)"></div>
+          </div>
+
+          <div>
+            <button class="submit-btn" style="background-color:salmon;color:#0a0d11;" id="mainSubmitBtn" onclick="submitFormByType()">
+              <i class="ti ti-send"></i>
+              <span id="submitBtnLabel">Broadcast Crisis SOS Signal Package Globally</span>
+            </button>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;overflow:hidden;background:var(--bg3);">
+          <div id="sos-right-panel-sos" style="display:flex;flex-direction:column;height:100%;padding:20px;">
+            <div style="font-size:11px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px;display:flex;align-items:center;gap:6px;"><i class="ti ti-map-pin"></i> Pin Your Distress Location</div>
+            <div class="minimap-picker-box" style="flex:1;height:unset;">
+              <div id="formSosMiniMap" style="width:100%;height:100%;"></div>
+              <div style="position:absolute;bottom:10px;left:10px;background:rgba(10,13,17,0.88);color:#e8edf5;padding:5px 10px;border-radius:6px;font-size:11px;font-weight:600;pointer-events:none;z-index:10;border:1px solid var(--border);" id="lbl-sos-loc-status">
+                📍 Tap map to place your SOS pin
+              </div>
+            </div>
+          </div>
+          <div id="sos-right-panel-hazard" style="display:none;flex-direction:column;height:100%;padding:20px;">
+            <div style="font-size:11px;font-weight:700;color:var(--yellow);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px;display:flex;align-items:center;gap:6px;"><i class="ti ti-alert-triangle"></i> Place Hazard Pin on Map</div>
+            <div class="minimap-picker-box" style="flex:1;height:unset;">
+              <div id="formHazardMiniMap" style="width:100%;height:100%;"></div>
+              <div style="position:absolute;bottom:10px;left:10px;background:rgba(10,13,17,0.88);color:#e8edf5;padding:5px 10px;border-radius:6px;font-size:11px;font-weight:600;pointer-events:none;z-index:10;border:1px solid var(--border);" id="lbl-hazard-loc-status">
+                ⚠️ Place marker on the obstruction
+              </div>
+            </div>
+          </div>
+          <div id="sos-right-panel-safe" style="display:none;flex-direction:column;height:100%;padding:16px;overflow-y:auto;gap:10px;">
+            <div style="font-size:11px;font-weight:700;color:var(--teal);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:2px;display:flex;align-items:center;gap:6px;">
+              <i class="ti ti-building-community"></i> Live Evacuation Center Status
+            </div>
+            <p style="font-size:11px;color:var(--text3);line-height:1.5;margin-bottom:2px;">Real-time occupancy across all registered safe zones. Select a center above and update its status — changes reflect immediately on the nationwide map.</p>
+
+            <!-- Safe Zone capacity cards — rendered by JS -->
+            <div id="safeZoneCapacityList" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+            <!-- Aggregate summary -->
+            <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-top:4px;">
+              <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;">Network Summary</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div style="background:var(--bg3);border-radius:8px;padding:10px;text-align:center;">
+                  <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--teal);line-height:1" id="sz-total-open">5</div>
+                  <div style="font-size:10px;color:var(--text3);margin-top:2px;font-weight:600">Centers Open</div>
+                </div>
+                <div style="background:var(--bg3);border-radius:8px;padding:10px;text-align:center;">
+                  <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--yellow);line-height:1" id="sz-total-pct">42%</div>
+                  <div style="font-size:10px;color:var(--text3);margin-top:2px;font-weight:600">Avg Capacity Left</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Resource needs breakdown -->
+            <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px;">
+              <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;">Most Needed Supplies</div>
+              <div style="display:flex;flex-direction:column;gap:7px;" id="sz-supply-needs"></div>
+            </div>
+          </div>
+        </div>
+
+      </div></div>
+      
+      <div class="left-col" id="view-tasks" style="display:none;flex-direction:column;">
+      <div class="tasks-filter-bar">
+        <span style="font-size:11px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-right:4px">Filter:</span>
+        <button class="filter-chip active" onclick="filterMissions('all',this)">All</button>
+        <button class="filter-chip" onclick="filterMissions('urgent',this)">⚡ Urgent / Critical</button>
+        <button class="filter-chip" onclick="filterMissions('general',this)">🟡 General</button>
+        <button class="filter-chip" onclick="filterMissions('active',this)">◎ In Progress</button>
+        <button class="filter-chip" onclick="filterMissions('medical',this)">🏥 Medical</button>
+        <button class="filter-chip" onclick="filterMissions('food',this)">🍲 Food/Water</button>
+        <button class="filter-chip" onclick="filterMissions('rescue',this)">🚁 Rescue</button>
+        <button class="filter-chip" onclick="filterMissions('done',this)">✓ Resolved</button>
+      </div>
+      <div class="tasks-view" id="taskList"></div>
+    </div>
+
+    <div class="right-col" id="panel-container">
+      <div class="panel-tabs">
+        <button class="ptab active" onclick="switchPanel(this,'feed')"><i class="ti ti-bell-ringing" style="font-size:12px;margin-right:3px"></i>Urgent Feed</button>
+        <button class="ptab" onclick="switchPanel(this,'mine')"><i class="ti ti-shield-check" style="font-size:12px;margin-right:3px"></i>My Missions</button>
+        <button class="ptab" onclick="switchPanel(this,'profile')"><i class="ti ti-user" style="font-size:12px;margin-right:3px"></i>Profile</button>
+      </div>
+      <div class="panel-body" id="feedPanel"></div>
+      <div class="panel-body" id="minePanel" style="display:none;"></div>
+      <div class="panel-body" id="profilePanel" style="display:none;"></div>
+    </div>
+  </div>
+
+  <div class="mobile-nav">
+    <button class="mobile-nav-btn active" onclick="switchMobileTab('dashboard')"><i class="ti ti-layout-dashboard"></i><span>Dashboard</span></button>
+    <button class="mobile-nav-btn" onclick="switchMobileTab('sos')"><i class="ti ti-alert-octagon"></i><span>Post SOS</span></button>
+    <button class="mobile-nav-btn" onclick="switchMobileTab('tasks')"><i class="ti ti-list-check"></i><span>Missions</span></button>
+    <button class="mobile-nav-btn" onclick="switchMobileTab('panel')"><i class="ti ti-news"></i><span>Feed</span></button>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="profileModal" onclick="closeProfileModal(event)">
+  <div class="profile-modal" onclick="event.stopPropagation()">
+    <div class="profile-header">
+      <div class="profile-avatar-lg">SR</div>
+      <div style="flex:1">
+        <div class="profile-name">Sarah Rahman</div>
+        <div class="profile-role"><i class="ti ti-shield-check" style="font-size:12px;margin-right:3px"></i>Trusted Responder · Level 4</div>
+        <div class="trust-score-bar">
+          <span class="trust-label">Trust Score</span>
+          <div class="trust-track"><div class="trust-fill" style="width:82%" id="modalTrustFill"></div></div>
+          <span class="trust-val" id="modalTrustVal">820 / 1000</span>
+        </div>
+      </div>
+      <button class="profile-close" onclick="document.getElementById('profileModal').classList.add('hidden')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="profile-body">
+      <div class="profile-stats-grid">
+        <div class="p-stat"><div class="p-stat-num" id="modalHelped">34</div><div class="p-stat-lbl">People Helped</div></div>
+        <div class="p-stat"><div class="p-stat-num" style="color:var(--teal)" id="modalMissions">17</div><div class="p-stat-lbl">Missions Done</div></div>
+        <div class="p-stat"><div class="p-stat-num" style="color:var(--yellow)" id="modalActive">3</div><div class="p-stat-lbl">Active Now</div></div>
+      </div>
+      <div class="profile-section-title">Earned Badges</div>
+      <div class="profile-badges">
+        <span class="profile-badge" style="color:var(--yellow)"><i class="ti ti-star"></i>First Responder</span>
+        <span class="profile-badge" style="color:var(--teal)"><i class="ti ti-heart"></i>Medical Aid x5</span>
+        <span class="profile-badge" style="color:var(--orange)"><i class="ti ti-flame"></i>Flood Hero 2026</span>
+        <span class="profile-badge" style="color:var(--blue)"><i class="ti ti-shield-lock"></i>Verified Volunteer</span>
+      </div>
+      <div class="profile-section-title" style="margin-top:14px">Recent Activity</div>
+      <div class="activity-log" id="profileActivityLog"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="quickAlertModal" onclick="closeQuickAlertModal(event)">
+  <div class="quick-alert-modal" onclick="event.stopPropagation()" style="width:460px;">
+    <div class="qa-header">
+      <div><i class="ti ti-alert-triangle" style="font-size:28px;color:var(--teal)"></i></div>
+      <div>
+        <h3 style="color:var(--teal)">QUICK ALERT</h3>
+        <p>Tap one button to instantly drop an alert on the map</p>
+      </div>
+    </div>
+    <div style="margin-bottom:10px;">
+      <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;">SOS Assistance Request</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="qa-assist-btn" onclick="submitQuickAlertType('medical')">
+          <i class="ti ti-ambulance" style="font-size:20px;color:var(--red)"></i>
+          <span>Medical Aid</span>
+        </button>
+        <button class="qa-assist-btn" onclick="submitQuickAlertType('rescue')">
+          <i class="ti ti-ship" style="font-size:20px;color:var(--orange)"></i>
+          <span>Need Evacuation</span>
+        </button>
+        <button class="qa-assist-btn" onclick="submitQuickAlertType('food')">
+          <i class="ti ti-soup" style="font-size:20px;color:var(--yellow)"></i>
+          <span>Food / Water</span>
+        </button>
+        <button class="qa-assist-btn" onclick="submitQuickAlertType('shelter')">
+          <i class="ti ti-tent" style="font-size:20px;color:var(--blue)"></i>
+          <span>Temporary Shelter</span>
+        </button>
+      </div>
+    </div>
+    <div style="border-top:1px solid var(--border);padding-top:10px;margin-bottom:4px;">
+      <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px;">Road Hazard Report</div>
+      <button class="qa-assist-btn qa-hazard-btn" style="width:100%;" onclick="submitQuickAlertRoadHazard()">
+        <i class="ti ti-barrier-block" style="font-size:20px;color:var(--yellow)"></i>
+        <div style="display: flex; justify-content: center; width: 100%;">
+          <span>Road Hazard — Pin Current Location</span>
+        </div>
+      </button>
+    </div>
+    <div class="qa-actions" style="margin-top:12px;">
+      <button class="qa-cancel" style="flex:1;" onclick="document.getElementById('quickAlertModal').classList.add('hidden')"><i class="ti ti-x" style="font-size:12px;margin-right:4px"></i>Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="donationModal" onclick="closeDonationModal(event)">
+  <div class="quick-alert-modal" onclick="event.stopPropagation()" style="border-color:rgba(0,201,177,0.4)">
+    <div class="qa-header">
+      <div><i class="ti ti-gift" style="font-size:28px;color:var(--teal)"></i></div>
+      <div>
+        <h3 style="color:var(--teal)">RESOURCE DONATION BOARD</h3>
+        <p>Supply assets into the distributed network pool.</p>
+      </div>
+    </div>
+    <div class="qa-row">
+      <label class="qa-label">Select Supply Type to Offer</label>
+      <select class="qa-input" id="donateType" style="cursor:pointer">
+        <option value="water">Water Supply (Bottles)</option>
+        <option value="food">Food Donation (Packs)</option>
+        <option value="blanket">Blanket (Units)</option>
+        <option value="boat">MedicineBoat (Vessels)</option>
+      </select>
+    </div>
+    <div class="qa-row">
+      <label class="qa-label">Supply Quantity / Volume</label>
+      <input type="number" class="qa-input" id="donateQty" value="10" min="1">
+    </div>
+    <div class="qa-actions">
+      <button class="qa-cancel" onclick="document.getElementById('donationModal').classList.add('hidden')">Cancel</button>
+      <button class="qa-submit" onclick="commitDonationAssetItem()"><i class="ti ti-plus" style="font-size:12px;margin-right:5px"></i>CONFIRM DONATION</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://maps.googleapis.com/maps/api/js?key=&callback=initGoogleMapsFramework" async defer></script>
+<script>
+// ===================== DATA =====================
+const currentUser = {
+  name: 'Sarah Rahman', initials: 'SR', trustScore: 820, trustMax: 1000,
+  helpedCount: 34, missionsDone: 17,
+  activityLog: [
+    { icon: 'ti-circle-check', text: 'Resolved: Ahmad\'s House Evacuation', time: '2h ago' },
+    { icon: 'ti-hand-finger', text: 'Accepted: Sintok Resource Shortage', time: '5h ago' }
+  ]
+};
+
+const currentSOS = {
+  activeSos:9,
+  rescueInProg:1,
+};
+
+const availableResourcesPool = { water: 200, food: 50, blanket: 30, boat: 2 };
+
+const regionsCoordinatesMapDatabase = {
+  selangor: { lat: 3.0738, lng: 101.5183, name: "Shah Alam, Selangor" },
+  johor: { lat: 2.5115, lng: 102.8158, name: "Segamat, Johor" },
+  pahang: { lat: 3.8077, lng: 103.3260, name: "Kuantan, Pahang" },
+  kelantan: { lat: 6.1254, lng: 102.2386, name: "Kota Bharu, Kelantan" },
+  kedah: { lat: 6.1210, lng: 100.3601, name: "Alor Setar, Kedah" }
+};
+
+const mapMissionsData = [
+  {id:1, type:'sos', lat:3.0738, lng:101.5183, isClosedShelter:false, title:"Shah Alam Flash Flood SOS Rescue Request", need:'rescue', tags:['#NeedEvacuation','#Elderly','#Flood2026'], desc:'Severe flash flood hits the neighborhood. Water level reaching waist level inside residence. Two elderly citizens trapped in attic. Boat access needed urgently.', status:'critical', time:'3 mins ago', comments:[{u:'Volunteer Alpha',t:'We have a 4x4 vehicle ready.'}], acceptedBy:null, verificationCount:5, verificationScore:94, progressStep:'posted'},
+  {id:2, type:'sos', lat:2.5115, lng:102.8158, isClosedShelter:false, title:'Segamat Base Camp Supply Shortage Crisis', need:'food', tags:['#Food','#Flood2026','#Shortage'], desc:'About 200 civilian flood refugees gathered. Fresh water and supply storage running critically low.', status:'urgent', time:'8 mins ago', comments:[], acceptedBy:null, verificationCount:12, verificationScore:98, progressStep:'posted'},
+  {id:3, type:'sos', lat:6.1254, lng:102.2386, isClosedShelter:false, title:'Kota Bharu Clinic Urgent Medical Distress', need:'medical', tags:['#Medical','#Elderly'], desc:'Monsoon flooding compromised entry floor. 5 high-risk dialysis patients require emergency transfer.', status:'active', time:'15 mins ago', comments:[{u:'Volunteer Alpha',t:'Ambulance dispatched. ETA 20 min.'},{u:'Dr. Razif (NGO)',t:'Confirm 5 dialysis patients. Bring portable equipment.'}], acceptedBy:{name:'Volunteer Alpha', initials:'VA', trust:740}, verificationCount:3, verificationScore:82, progressStep:'on-the-way'},
+  {id:4, type:'sos', lat:3.8077, lng:103.3260, isClosedShelter:false, title:'Kuantan Coastal Area Mother-Infant Trapped Group', need:'rescue', tags:['#Rescue','#Children'], desc:'Multiple households surrounded by water. Includes families with small infants. Land routes obstructed.', status:'critical', time:'22 mins ago', comments:[], acceptedBy:null, verificationCount:4, verificationScore:90, progressStep:'posted'},
+  {id:5, type:'sos', lat:5.4141, lng:100.3288, isClosedShelter:false, title:'Penang Hill Residents — Informational Update', need:'shelter', tags:['#General','#Flood2026'], desc:'Residents on higher ground are unaffected but report road access intermittently blocked. No immediate threat. Monitoring situation.', status:'general', time:'1 hr ago', comments:[], acceptedBy:null, verificationCount:7, verificationScore:88, progressStep:'posted'},
+  {id:6, type:'sos', lat:3.1390, lng:101.6869, isClosedShelter:false, title:'KL Ampang Low-Lying Area — Community Check-In', need:'food', tags:['#General','#CheckIn'], desc:'Residents report minor waterlogging near recreational park. Situation stable. Community requesting non-urgent food stock replenishment for 40 households.', status:'general', time:'2 hr ago', comments:[], acceptedBy:null, verificationCount:9, verificationScore:91, progressStep:'posted'},
+  {id:7, type:'sos', lat:4.5921, lng:101.0901, isClosedShelter:false, title:'Ipoh Taman Cempaka — Elderly Welfare Check', need:'medical', tags:['#General','#Elderly','#WelfareCheck'], desc:'Neighbourhood watch reports 3 elderly residents living alone. Roads passable. No SOS raised but volunteers requested to drop by for wellness check and stock check.', status:'general', time:'3 hr ago', comments:[{u:'Resident Lim',t:'Auntie at No.14 has not been seen since yesterday morning.'}], acceptedBy:null, verificationCount:5, verificationScore:85, progressStep:'posted'},
+  {id:8, type:'sos', lat:1.4927, lng:103.7414, isClosedShelter:false, title:'JB Danga Bay — Hazard Info Report', need:'shelter', tags:['#General','#Info','#RoadUpdate'], desc:'Coastal road near Danga Bay has knee-high water but is passable by larger vehicles. Informational report only — no victims. Useful for routing volunteers southbound.', status:'general', time:'4 hr ago', comments:[], acceptedBy:null, verificationCount:11, verificationScore:96, progressStep:'posted'},
+  {id:9, type:'block', lat:4.1500, lng:102.1000, isClosedShelter:false, title:'G208 Karak Highway Landslide Obstruct', need:'', tags:['#RoadBlock'], desc:'Massive landslide across highway sectors. Heavy machinery deployment delayed.', status:'general', time:'2 hours ago', comments:[], acceptedBy:null, verificationCount:0, verificationScore:0, progressStep:'posted'},
+  
+  // RESTORED SAFE ZONES (IDs adjusted to prevent conflict with SOS items)
+  {id:101, type:'safe', lat:6.1210, lng:100.3601, isClosedShelter:false, title:'Safe Zone 1 (Kedah Central Hub)', need:'shelter', tags:['#SafeZone'], desc:'Capacity safe. Resources operational.', status:'done', time:'Active', comments:[], acceptedBy:null, verificationCount:0, verificationScore:0, progressStep:'posted'},
+  {id:102, type:'safe', lat:3.0800, lng:101.5200, isClosedShelter:false, title:'Safe Zone 2 (Selangor Relief Base)', need:'shelter', tags:['#SafeZone'], desc:'Logistics base online.', status:'done', time:'Active', comments:[], acceptedBy:null, verificationCount:0, verificationScore:0, progressStep:'posted'},
+  {id:103, type:'safe', lat:3.8000, lng:103.3200, isClosedShelter:false, title:'Safe Zone 3 (Pahang East Coast)', need:'shelter', tags:['#SafeZone'], desc:'Stable operations.', status:'done', time:'Active', comments:[], acceptedBy:null, verificationCount:0, verificationScore:0, progressStep:'posted'},
+  {id:104, type:'safe', lat:2.5000, lng:102.8000, isClosedShelter:false, title:'Safe Zone 4 (Segamat Johor Camp)', need:'shelter', tags:['#SafeZone'], desc:'High capacity.', status:'done', time:'Active', comments:[], acceptedBy:null, verificationCount:0, verificationScore:0, progressStep:'posted'},
+  {id:105, type:'safe', lat:6.1000, lng:102.2000, isClosedShelter:true, title:'Safe Zone 5 (Kelantan Hub)', need:'shelter', tags:['#SafeZone'], desc:'Receiving victims.', status:'done', time:'Active', comments:[], acceptedBy:null, verificationCount:0, verificationScore:0, progressStep:'posted'}
+];
+
+// Pre-seed id:3 as already accepted / in-progress — read-only for other users
+let acceptedMissionsSet = new Set();
+
+// IDs that were accepted by someone else before current session — view-only
+const PRE_ACCEPTED_IDS = new Set([3]);
+let verifiedMissionsTrackSet = new Set();
+let activeFilterChips = new Set(['sos','safe','block']);
+let filteredArrayData = [...mapMissionsData];
+let currentMissionFilter = 'all';
+
+let googleMapsInstance, deviceLocationMarker, mapMarkersStorageArray = [], routingPolylinePath = null;
+let currentUserGeocentricCoordinates = { lat: 4.2105, lng: 101.9758 }; 
+
+let activeFormTabCategoryType = 'sos';
+let sosMiniMapInstance, hazardMiniMapInstance;
+let sosFormMarker, hazardFormMarker;
+
+let formSelectedLocations = {
+  sos: { lat: 3.0738, lng: 101.5183, name: "Pinned Location" },
+  hazard: { lat: 3.0738, lng: 101.5183, name: "Pinned Hazard" }
+};
+
+// ===================== MAP INIT =====================
+function initGoogleMapsFramework() {
+  const darkStyle = [
+    {elementType:'geometry',stylers:[{color:'#1a2035'}]},
+    {elementType:'labels.text.fill',stylers:[{color:'#8a9ab8'}]},
+    {elementType:'labels.text.stroke',stylers:[{color:'#111620'}]},
+    {featureType:'road',elementType:'geometry',stylers:[{color:'#2e3a50'}]},
+    {featureType:'road',elementType:'labels.text.fill',stylers:[{color:'#6b7c99'}]},
+    {featureType:'water',elementType:'geometry',stylers:[{color:'#0d1b2e'}]},
+    {featureType:'poi',elementType:'geometry',stylers:[{color:'#1e2838'}]},
+    {featureType:'poi',elementType:'labels',stylers:[{visibility:'off'}]},
+    {featureType:'transit',stylers:[{visibility:'off'}]},
+    {featureType:'administrative.land_parcel',elementType:'labels',stylers:[{visibility:'off'}]}
+  ];
+  googleMapsInstance = new google.maps.Map(document.getElementById('googleMap'), {
+    zoom: 7, center: currentUserGeocentricCoordinates,
+    styles: darkStyle, mapTypeControl: false, streetViewControl: false, fullscreenControl: false
+  });
+
+  sosMiniMapInstance = new google.maps.Map(document.getElementById('formSosMiniMap'), {
+    zoom: 12, center: regionsCoordinatesMapDatabase.selangor, styles: darkStyle, mapTypeControl: false, streetViewControl: false, fullscreenControl: false
+  });
+  sosFormMarker = new google.maps.Marker({
+    position: regionsCoordinatesMapDatabase.selangor, map: sosMiniMapInstance, draggable: true,
+    icon: { path: google.maps.SymbolPath.CIRCLE, scale: 8, fillColor: '#E24B4A', fillOpacity: 1, strokeColor: '#FFFFFF', strokeWeight: 2 }
+  });
+  sosMiniMapInstance.addListener('click', (e) => updateFormLocationFromClick('sos', e.latLng));
+  sosFormMarker.addListener('dragend', (e) => updateFormLocationFromClick('sos', e.latLng));
+
+  hazardMiniMapInstance = new google.maps.Map(document.getElementById('formHazardMiniMap'), {
+    zoom: 12, center: regionsCoordinatesMapDatabase.selangor, styles: darkStyle, mapTypeControl: false, streetViewControl: false, fullscreenControl: false
+  });
+  hazardFormMarker = new google.maps.Marker({
+    position: regionsCoordinatesMapDatabase.selangor, map: hazardMiniMapInstance, draggable: true,
+    // Using rectangle SVG path for hazard form marker
+    icon: { path: 'M -1.2,-0.8 L 1.2,-0.8 L 1.2,0.8 L -1.2,0.8 z', scale: 8, fillColor: '#ffc845', fillOpacity: 1, strokeColor: '#FFFFFF', strokeWeight: 2 }
+  });
+  hazardMiniMapInstance.addListener('click', (e) => updateFormLocationFromClick('hazard', e.latLng));
+  hazardFormMarker.addListener('dragend', (e) => updateFormLocationFromClick('hazard', e.latLng));
+
+  renderDeviceMarkerElement();
+  renderMissionsToMapCanvas();
+  renderGlobalActivityFeed();
+  synchronizeClaimedPanelFeed();
+  renderProfilePanel();
+  renderProfileActivityLog();
+  updateStockCountersLabelsOnUI();
+
+  // Heatmap: redraw on map pan/zoom
+  googleMapsInstance.addListener('idle', onMapIdle);
+}
+
+function updateFormLocationFromClick(type, latLng) {
+  const lat = latLng.lat();
+  const lng = latLng.lng();
+  formSelectedLocations[type] = { lat: lat, lng: lng, name: `Pinned Location (${lat.toFixed(4)}, ${lng.toFixed(4)})` };
+  if (type === 'sos') {
+    sosFormMarker.setPosition(latLng);
+    document.getElementById('lbl-sos-loc-status').textContent = `📍 Selected: ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+  } else {
+    hazardFormMarker.setPosition(latLng);
+    document.getElementById('lbl-hazard-loc-status').textContent = `⚠️ Selected: ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+  }
+}
+
+function renderDeviceMarkerElement() {
+  if (deviceLocationMarker) deviceLocationMarker.setMap(null);
+  deviceLocationMarker = new google.maps.Marker({
+    position: currentUserGeocentricCoordinates, map: googleMapsInstance, title: 'Your Position',
+    // Swapped to ARROW icon for 'Your Position'
+    icon: { path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW, scale: 6, fillColor: '#4e9eff', fillOpacity: 1, strokeColor: '#FFFFFF', strokeWeight: 2, rotation: 0 }
+  });
+}
+
+function renderMissionsToMapCanvas() {
+  mapMarkersStorageArray.forEach(m => m.setMap(null));
+  mapMarkersStorageArray = [];
+  mapMissionsData.forEach(item => {
+    if (!activeFilterChips.has(item.type)) return;
+    let color = '#ffc845';
+    if (item.type === 'sos') color = (item.status === 'urgent' || item.status === 'critical') ? '#ff3b5c' : '#ff7a45';
+    if (item.type === 'safe') color = item.isClosedShelter ? '#4B5563' : '#00c9b1';
+    
+    // CUSTOM ICON LOGIC: Rectangle for Block, Triangle for SafeZone
+    let iconPath = google.maps.SymbolPath.CIRCLE;
+    if (item.type === 'block') iconPath = 'M -1.2,-0.8 L 1.2,-0.8 L 1.2,0.8 L -1.2,0.8 z'; // Rectangle
+    else if (item.type === 'safe') iconPath = 'M 0,-1.5 L 1.5,1.5 L -1.5,1.5 z'; // Triangle
+
+    const marker = new google.maps.Marker({
+      position: {lat:item.lat,lng:item.lng}, map: googleMapsInstance, title: item.title,
+      icon: { path: iconPath, scale: (item.status==='urgent'||item.status==='critical')?10:7, fillColor:color, fillOpacity:0.92, strokeColor:'#FFFFFF', strokeWeight:2 },
+      animation: (item.status==='urgent' || item.status==='critical') ? google.maps.Animation.BOUNCE : null
+    });
+    if (item.status==='urgent' || item.status==='critical') setTimeout(()=>marker.setAnimation(null), 2000);
+    
+    const infoText = item.isClosedShelter ? `[FULL / CLOSED - DO NOT ENTER] ${item.title}` : item.title;
+    const iw = new google.maps.InfoWindow({content:`<div style="color:#1f2937;padding:4px;max-width:200px"><strong style="font-size:12px">${infoText}</strong><br><span style="font-size:11px;color:#4b5563">${item.time}</span></div>`});
+    marker.addListener('mouseover',()=>iw.open(googleMapsInstance,marker));
+    marker.addListener('mouseout',()=>iw.close());
+    marker.addListener('click',()=>focusMapOnMission(item.id));
+    mapMarkersStorageArray.push(marker);
+  });
+}
+
+function focusMapOnMission(id) {
+  const item = mapMissionsData.find(x => x.id === id);
+  if (!item || !googleMapsInstance) return;
+
+  // Switch to dashboard so map is visible
+  switchNav(document.querySelector('.nav-tabs .nav-tab:nth-child(2)'), 'dashboard');
+
+  setTimeout(() => {
+    // Draw safe route preview (hazard-aware detour)
+    if (routingPolylinePath) routingPolylinePath.setMap(null);
+
+    const roadBlocks = mapMissionsData.filter(d => d.type === 'block');
+    const straightDist = computeHaversineInterval(
+      currentUserGeocentricCoordinates.lat, currentUserGeocentricCoordinates.lng, item.lat, item.lng
+    );
+    let routeCoords = [new google.maps.LatLng(currentUserGeocentricCoordinates.lat, currentUserGeocentricCoordinates.lng)];
+    let hasDetour = false;
+
+    if (roadBlocks.length > 0) {
+      const midLat = (currentUserGeocentricCoordinates.lat + item.lat) / 2 + 0.015;
+      const midLng = (currentUserGeocentricCoordinates.lng + item.lng) / 2 - 0.012;
+      routeCoords.push(new google.maps.LatLng(midLat, midLng));
+      hasDetour = true;
+    }
+    routeCoords.push(new google.maps.LatLng(item.lat, item.lng));
+
+    routingPolylinePath = new google.maps.Polyline({
+      path: routeCoords, geodesic: true,
+      strokeColor: '#4e9eff', strokeOpacity: 0.85, strokeWeight: 4,
+      map: googleMapsInstance
+    });
+
+    const bounds = new google.maps.LatLngBounds();
+    routeCoords.forEach(pt => bounds.extend(pt));
+    googleMapsInstance.fitBounds(bounds);
+
+    const actualDist = hasDetour ? (straightDist * 1.25) : straightDist;
+    const detourNote = hasDetour ? ' <span style="color:var(--yellow)">⚠️ Detour applied — hazard zones avoided.</span>' : '';
+    document.getElementById('distanceAlertText').innerHTML =
+      `<strong>Route Preview:</strong> ${item.title} — <strong>${actualDist.toFixed(2)} km</strong> away.${detourNote} Accept mission to begin tracking.`;
+    document.getElementById('notifBanner').style.display = 'flex';
+  }, 120);
+}
+
+function computeHaversineInterval(lat1, lon1, lat2, lon2) {
+  const earthRadiusEarthKM = 6371; 
+  const differentialLat = (lat2 - lat1) * Math.PI / 180;
+  const differentialLng = (lon2 - lon1) * Math.PI / 180;
+  const transformAccumulator = Math.sin(differentialLat/2) * Math.sin(differentialLat/2) + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(differentialLng/2) * Math.sin(differentialLng/2);
+  return earthRadiusEarthKM * (2 * Math.atan2(Math.sqrt(transformAccumulator), Math.sqrt(1-transformAccumulator)));
+}
+
+function executeAcceptMissionAction(event, missionID) {
+  if (event) event.stopPropagation();
+  acceptedMissionsSet.add(missionID);
+  const item = mapMissionsData.find(x => x.id === missionID);
+  item.acceptedBy = {name: currentUser.name, initials: currentUser.initials, trust: currentUser.trustScore};
+  item.status = 'active';
+  item.progressStep = 'accepted';
+  currentSOS.rescueInProg += 1;
+  updateVolunteerStats();
+
+  if (routingPolylinePath) routingPolylinePath.setMap(null);
+  
+  let routeCoords = [new google.maps.LatLng(currentUserGeocentricCoordinates.lat, currentUserGeocentricCoordinates.lng)];
+  const roadBlocks = mapMissionsData.filter(d => d.type === 'block');
+  const straightDist = computeHaversineInterval(currentUserGeocentricCoordinates.lat, currentUserGeocentricCoordinates.lng, item.lat, item.lng);
+  let hasDetour = false;
+  
+  if (roadBlocks.length > 0) {
+    let safeDetourLat = (currentUserGeocentricCoordinates.lat + item.lat) / 2 + 0.15;
+    let safeDetourLng = (currentUserGeocentricCoordinates.lng + item.lng) / 2 - 0.12;
+    routeCoords.push(new google.maps.LatLng(safeDetourLat, safeDetourLng));
+    hasDetour = true;
+  }
+  routeCoords.push(new google.maps.LatLng(item.lat, item.lng));
+
+  routingPolylinePath = new google.maps.Polyline({
+    path: routeCoords, geodesic: true, strokeColor: '#4e9eff', strokeOpacity: 0.9, strokeWeight: 4, map: googleMapsInstance
+  });
+
+  const bounds = new google.maps.LatLngBounds();
+  routeCoords.forEach(pt => bounds.extend(pt));
+  googleMapsInstance.fitBounds(bounds);
+
+  const actualDist = hasDetour ? straightDist * 1.25 : straightDist;
+  document.getElementById('distanceAlertText').innerHTML = `<strong>Safe Navigation Active.</strong> Route mapped avoiding hazards. Distance: <strong>${actualDist.toFixed(2)} km</strong>`;
+  document.getElementById('notifBanner').style.display = 'flex';
+  
+  synchronizeClaimedPanelFeed();
+  renderGlobalActivityFeed();
+  renderMissionsToMapCanvas();
+  if (document.getElementById('view-tasks').style.display !== 'none') renderMissionsFiltered();
+}
+
+function progressMissionStep(missionID, stepName) {
+  const item = mapMissionsData.find(x => x.id === missionID);
+  if (!item) return;
+  item.progressStep = stepName;
+
+  if (stepName === 'completed') {
+    item.status = 'done';
+    acceptedMissionsSet.delete(missionID);
+    currentUser.helpedCount +=1;
+    currentUser.missionsDone+=1;
+    currentUser.trustScore += 50;
+    currentSOS.activeSos -=1;
+    currentSOS.rescueInProg -=1;
+    currentUser.activityLog.unshift({icon:'ti-circle-check', text:`Resolved: ${item.title}`, time:'just now'});
+    closeNotif();
+    alert(`✅ Mission resolved! You helped ${item.title}. Trust score +50 pts. Total people helped: ${currentUser.helpedCount}`);
+    updateVolunteerStats();
+    if (routingPolylinePath) { routingPolylinePath.setMap(null); routingPolylinePath = null; }
+  }
+
+  synchronizeClaimedPanelFeed();
+  renderGlobalActivityFeed();
+  renderMissionsToMapCanvas();
+  renderProfilePanel();
+  renderProfileActivityLog();
+  if (document.getElementById('view-tasks').style.display !== 'none') renderMissionsFiltered();
+}
+
+function renderGlobalActivityFeed() {
+  const urgentOnly = filteredArrayData.filter(i => i.type === 'sos' && (i.status === 'urgent' || i.status === 'critical') && !acceptedMissionsSet.has(i.id));
+  urgentOnly.sort((a,b) => (a.status === 'critical' ? -1 : 1));
+  const panel = document.getElementById('feedPanel');
+  if (urgentOnly.length === 0) {
+    panel.innerHTML = `<div style="color:var(--text3);text-align:center;padding:30px 0;font-size:13px"><i class="ti ti-circle-check" style="font-size:28px;color:var(--teal);display:block;margin-bottom:8px"></i>No urgent requests right now.<br>All situations under control.</div>`;
+    return;
+  }
+  panel.innerHTML = `<div class="feed-section-label">CRITICAL SOS — Needs Immediate Response</div>` +
+    urgentOnly.map(i => generateFeedCardMarkup(i)).join('');
+}
+
+function generateFeedCardMarkup(item) {
+  let badgeClass = 's-general', badgeLabel = '🟡 General';
+  if (item.status === 'critical') { badgeClass = 's-critical'; badgeLabel = '🔴 Critical'; }
+  else if (item.status === 'urgent') { badgeClass = 's-urgent'; badgeLabel = '🟠 Urgent'; }
+  
+  return `<div class="task-card clickable-feed" onclick="focusMapOnMission(${item.id})">
+    <div class="task-head">
+      <div class="task-title">${item.title}</div>
+      <span class="status-badge ${badgeClass}">${badgeLabel}</span>
+    </div>
+    <div class="task-meta">
+      <span class="meta-chip"><i class="ti ti-clock"></i>${item.time}</span>
+      ${item.need ? `<span class="meta-chip"><i class="ti ${needIcon(item.need)}"></i>${item.need.toUpperCase()}</span>` : ''}
+      ${item.tags.map(t=>`<span class="meta-chip tag">${t}</span>`).join('')}
+    </div>
+    <div class="task-desc" style="margin-bottom:8px">${item.desc.substring(0,100)}…</div>
+    
+    <div style="display:flex; gap:8px; align-items:center; margin-top:12px;">
+      
+      <button class="task-btn view-map-action" style="flex:1;" onclick="event.stopPropagation(); focusMapOnMission(${item.id})">
+        <i class="ti ti-map-pin"></i> View on Map
+      </button>
+      
+      <button class="task-btn accept" style="flex:1;" onclick="event.stopPropagation(); executeAcceptMissionAction(event,${item.id})">
+        <i class="ti ti-hand-finger"></i> Accept Mission
+      </button>
+      
+    </div>
+  </div>`;
+}
+
+function synchronizeClaimedPanelFeed() {
+  const claimed = mapMissionsData.filter(i => acceptedMissionsSet.has(i.id) && !PRE_ACCEPTED_IDS.has(i.id));
+  const panel = document.getElementById('minePanel');
+  if (claimed.length === 0) {
+    panel.innerHTML = `<div style="color:var(--text3);text-align:center;padding:30px 0;font-size:13px">No missions claimed yet.<br><span style="font-size:11px">Accept a mission from the Urgent Feed or Missions tab.</span></div>`;
+    return;
+  }
+  panel.innerHTML = claimed.map(i => generateFullTaskCard(i, false)).join('');
+}
+
+function filterMissions(filter, el) {
+  currentMissionFilter = filter;
+  document.querySelectorAll('.tasks-filter-bar .filter-chip').forEach(c => c.classList.remove('active'));
+  if (el) el.classList.add('active');
+  renderMissionsFiltered();
+}
+
+function renderMissionsFiltered() {
+  const needFilters = ['medical','food','rescue','shelter'];
+  let data = filteredArrayData.filter(i => i.type === 'sos' || i.type === 'safe' || i.type === 'block');
+  
+  if (currentMissionFilter !== 'done') {
+    data = data.filter(i => i.status !== 'done');
+  }
+
+  if (currentMissionFilter === 'urgent') {
+    data = data.filter(i => i.status === 'urgent' || i.status === 'critical');
+  } 
+
+  else if (currentMissionFilter === 'general') {
+    data = data.filter(i => i.status === 'general');
+  }
+
+  else if (currentMissionFilter === 'active') {
+    data = data.filter(i => acceptedMissionsSet.has(i.id) || PRE_ACCEPTED_IDS.has(i.id));
+  } 
+  else if (currentMissionFilter === 'done') {
+    data = data.filter(i => i.status === 'done');
+  } 
+  else if (needFilters.includes(currentMissionFilter)) {
+    data = data.filter(i => i.need === currentMissionFilter);
+  }
+  
+  const container = document.getElementById('taskList');
+  if (!container) return;
+  
+  if (data.length === 0) {
+    container.innerHTML = `<div style="color:var(--text3);text-align:center;padding:30px 0;font-size:13px">No missions match this filter.</div>`;
+  } else {
+    container.innerHTML = data.map(i => generateFullTaskCard(i, true)).join('');
+  }
+}
+
+function generateFullTaskCard(item, showMapBtn) {
+  const isAccepted = acceptedMissionsSet.has(item.id);
+  const isPreAccepted = PRE_ACCEPTED_IDS.has(item.id); 
+  const isSolved = item.status === 'done';
+
+  let badgeClass = 's-general', badgeLabel = '🟡 General';
+  if (isSolved) { badgeClass = 's-done'; badgeLabel = '✓ Resolved'; }
+  else if (isAccepted || isPreAccepted || item.status === 'active') { badgeClass = 's-active'; badgeLabel = '◎ In Progress'; }
+  else if (item.status === 'critical') { badgeClass = 's-critical'; badgeLabel = '🔴 Critical'; }
+  else if (item.status === 'urgent') { badgeClass = 's-urgent'; badgeLabel = '🟠 Urgent'; }
+
+  let acceptedByHtml = '';
+  if (item.acceptedBy) {
+    acceptedByHtml = `<div class="accepted-by-row">
+      <div class="ab-avatar">${item.acceptedBy.initials}</div>
+      <div class="ab-info">
+        <div><span class="ab-name">${item.acceptedBy.name}</span> <span style="color:var(--text3);font-size:10px">is handling this</span></div>
+        <div class="trust-score-mini"><i class="ti ti-star" style="font-size:10px"></i>${currentUser.trustScore} Trust Score</div>
+      </div>
+    </div>`;
+  }
+
+  let stepperLayoutMarkup = '';
+  if (isAccepted && !isSolved) {
+    const steps = ['posted', 'accepted', 'on-the-way', 'reached', 'completed'];
+    const currentIdx = steps.indexOf(item.progressStep);
+    stepperLayoutMarkup = `<div class="timeline-container" onclick="event.stopPropagation()">
+      <div class="stepper">
+        ${steps.map((st, idx) => `
+          <div class="step-node ${idx < currentIdx ? 'active' : (idx === currentIdx ? 'current' : '')}" ${!isPreAccepted ? `onclick="progressMissionStep(${item.id}, '${st}')"` : 'style="cursor:default"'}>
+            <div class="step-dot"></div>
+            <span class="step-lbl">${st.replace('-',' ').toUpperCase()}</span>
+          </div>`).join('')}
+      </div>
+    </div>`;
+  }
+
+  let buttonActionElementMarkup = '';
+  if (isSolved) {
+    buttonActionElementMarkup = `<button class="task-btn" style="background:rgba(99,153,34,0.1); border-color:var(--teal); color:var(--teal);" disabled><i class="ti ti-circle-check"></i> Mission Resolved</button>`;
+  } else if (isPreAccepted) {
+    buttonActionElementMarkup = `
+      <button class="task-btn" style="background:rgba(78,158,255,0.08);border-color:rgba(78,158,255,0.3);color:var(--blue);cursor:not-allowed;opacity:0.75;" disabled>
+        <i class="ti ti-lock"></i> Claimed by ${item.acceptedBy ? item.acceptedBy.name : 'Another Volunteer'} — View Only
+      </button>`;
+  } else if (isAccepted) {
+    if (item.progressStep === 'accepted') {
+      buttonActionElementMarkup = `<button class="task-btn" style="background:var(--blue); color:#fff; border-color:var(--blue);" onclick="progressMissionStep(${item.id}, 'on-the-way')">Status: On The Way ➔</button>`;
+    } else if (item.progressStep === 'on-the-way') {
+      buttonActionElementMarkup = `<button class="task-btn" style="background:var(--yellow); color:#0a0d11; border-color:var(--yellow);" onclick="progressMissionStep(${item.id}, 'reached')">Status: Reached ➔</button>`;
+    } else {
+      buttonActionElementMarkup = `<button class="task-btn solve-btn" onclick="progressMissionStep(${item.id}, 'completed')"><i class="ti ti-circle-check-filled"></i> Status: Resolved</button>`;
+    }
+  } else {
+    buttonActionElementMarkup = `<button class="task-btn accept" onclick="executeAcceptMissionAction(event, ${item.id})"><i class="ti ti-hand-finger"></i> Accept Mission</button>`;
+  }
+
+  return `<div class="task-card clickable-feed" id="tc${item.id}" onclick="focusMapOnMission(${item.id})">
+    <div class="task-head">
+      <div class="task-title">${item.title}</div>
+      <span class="status-badge ${badgeClass}" id="sb${item.id}">${badgeLabel}</span>
+    </div>
+    ${acceptedByHtml}
+    <div class="task-meta">
+      <span class="meta-chip"><i class="ti ti-clock"></i>${item.time}</span>
+      <span class="verification-badge ${item.verificationScore >= 90 ? 'v-high' : 'v-low'}"><i class="ti ti-shield-check"></i> Verified by ${item.verificationCount} (${item.verificationScore}%)</span>
+      ${item.need ? `<span class="meta-chip"><i class="ti ${needIcon(item.need)}"></i>${item.need.toUpperCase()}</span>` : ''}
+      ${item.tags.map(t=>`<span class="meta-chip tag">${t}</span>`).join('')}
+    </div>
+    <div class="task-desc">${item.desc}</div>
+    ${stepperLayoutMarkup}
+    <div class="task-actions" onclick="event.stopPropagation()">
+      ${buttonActionElementMarkup}
+      ${showMapBtn ? `<button class="task-btn view-map-btn" onclick="event.stopPropagation();focusMapOnMission(${item.id})"><i class="ti ti-map-pin"></i>View Map</button>` : ''}
+      <button class="task-btn" onclick="toggleCommentSectionArea(event,${item.id})"><i class="ti ti-messages"></i>Comments (${item.comments.length})</button>
+    </div>
+    <div class="comment-area" id="ca${item.id}" onclick="event.stopPropagation()">
+      <div class="comment-existing" id="ce${item.id}">${item.comments.map(c=>`<div class="comment-item"><div class="c-avatar">${c.u.slice(0,2)}</div><div class="c-text"><span class="c-name">${c.u}</span>${c.t}</div></div>`).join('')}</div>
+      ${isPreAccepted
+        ? `<div style="font-size:11px;color:var(--text3);padding:7px 0;display:flex;align-items:center;gap:5px;"><i class="ti ti-lock" style="font-size:13px"></i>Comments locked — mission handled by another responder.</div>`
+        : `<div class="comment-form">
+            <textarea placeholder="Ask for details or provide update…" id="ct${item.id}" onkeydown="handleCommentInputSubmissionKeyPress(event,${item.id})"></textarea>
+            <button onclick="commitCommentInputData(event,${item.id})">Send</button>
+          </div>`
+      }
+    </div>
+  </div>`;
+}
+
+function needIcon(need) {
+  return {medical:'ti-ambulance',food:'ti-soup',rescue:'ti-ship',shelter:'ti-tent'}[need] || 'ti-alert-circle';
+}
+
+function toggleCommentSectionArea(event, id) { if (event) event.stopPropagation(); document.getElementById('ca'+id).classList.toggle('open'); }
+function commitCommentInputData(event, id) {
+  if (event) event.stopPropagation();
+  const ta = document.getElementById('ct'+id); const val = ta.value.trim();
+  if (!val) return;
+  const obj = mapMissionsData.find(x=>x.id===id);
+  if (obj) obj.comments.push({u:currentUser.name, t:val});
+  ta.value = '';
+  const ce = document.getElementById('ce'+id);
+  if (ce) ce.innerHTML = obj.comments.map(c=>`<div class="comment-item"><div class="c-avatar">${c.u.slice(0,2)}</div><div class="c-text"><span class="c-name">${c.u}</span>${c.t}</div></div>`).join('');
+}
+function handleCommentInputSubmissionKeyPress(e,id) { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();commitCommentInputData(null,id);} }
+
+function addTag(e) {
+  if (e.key !== 'Enter') return; 
+  e.preventDefault();
+  const inp = document.getElementById('tagInp'); 
+  let v = inp.value.trim();
+  if (!v) return; 
+  if (!v.startsWith('#')) v = '#' + v;
+  const node = document.createElement('span'); 
+  node.className = 'tag-pill'; 
+  node.innerHTML = `${v}<i class="ti ti-x" onclick="removeTag(this)"></i>`;
+  document.getElementById('tagWrap').insertBefore(node, inp); 
+  inp.value = '';
+}
+function removeTag(el) { el.parentElement.remove(); }
+
+function switchFormType(type) {
+  activeFormTabCategoryType = type;
+  ['sos', 'hazard', 'safe'].forEach(t => {
+    const btn = document.getElementById('ftab-' + t); 
+    const block = document.getElementById('form-block-' + t);
+    const rp = document.getElementById('sos-right-panel-' + t);
+    if (t === type) {
+      btn.classList.add('active');
+      block.style.display = 'block';
+      if (rp) { rp.style.display = 'flex'; }
+    } else {
+      btn.classList.remove('active');
+      block.style.display = 'none';
+      if (rp) { rp.style.display = 'none'; }
+    }
+  });
+  
+  setTimeout(() => {
+    if (type === 'sos' && sosMiniMapInstance) {
+      google.maps.event.trigger(sosMiniMapInstance, 'resize');
+      sosMiniMapInstance.setCenter(sosFormMarker.getPosition());
+    } else if (type === 'hazard' && hazardMiniMapInstance) {
+      google.maps.event.trigger(hazardMiniMapInstance, 'resize');
+      hazardMiniMapInstance.setCenter(hazardFormMarker.getPosition());
+    } else if (type === 'safe') {
+      renderSafeZonePanel();
+    }
+  }, 100);
+}
+
+function submitFormByType() {
+  let uniqueRefId = Date.now();
+  
+  if (activeFormTabCategoryType === 'safe') {
+    const targetHubId = parseInt(document.getElementById('formSafeZoneSelect').value);
+    const capacityStatus = document.getElementById('formSafeZoneStatus').value;
+    const targetedHub = mapMissionsData.find(x => x.id === targetHubId);
+    if (targetedHub) {
+      targetedHub.isClosedShelter = (capacityStatus === 'full');
+      alert(`Safe Zone saturation bounds updated successfully on the nationwide system map!`);
+    }
+  } else if (activeFormTabCategoryType === 'hazard') {
+    const hazardTitle = document.getElementById('hazardTitle').value.trim() || 'Reported Roadblock';
+    const hazardDesc = document.getElementById('hazardDescription').value.trim() || 'Blocked route sector logged.';
+    const newBlockItem = {
+      id: uniqueRefId, type: 'block', lat: formSelectedLocations.hazard.lat, lng: formSelectedLocations.hazard.lng, isClosedShelter: false,
+      title: `${hazardTitle} — ${formSelectedLocations.hazard.name}`, need: '', tags: ['#RoadBlock'], desc: hazardDesc, status: 'general', time: 'Just now', verificationCount: 1, verificationScore: 100, progressStep: 'posted', assignee: null, comments: []
+    };
+    mapMissionsData.unshift(newBlockItem);
+    alert('Hazard blockage successfully updated in the interactive system mapping!');
+  } else {
+    const sosTitle = document.getElementById('sosTitle').value.trim() || 'Emergency Call';
+    const sosDesc = document.getElementById('sosDescription').value.trim() || 'Emergency distress call logged.';
+    const needSelectedNode = document.querySelector('#needGroup .radio-opt.sel');
+    const catalogNeedMapping = { 'Medical Aid': 'medical', 'Food / Water': 'food', 'Evacuation': 'rescue', 'Shelter': 'shelter' };
+    const needStr = needSelectedNode ? catalogNeedMapping[needSelectedNode.textContent.trim()] : 'food';
+    const urgencyLvl = document.getElementById('formSosUrgency').value || 'urgent';
+
+    const dynamicTags = Array.from(document.querySelectorAll('#tagWrap .tag-pill')).map(pill => pill.innerText.trim());
+
+    const newSOSItem = {
+      id: uniqueRefId, type: 'sos', lat: formSelectedLocations.sos.lat, lng: formSelectedLocations.sos.lng, isClosedShelter: false,
+      title: `${sosTitle} — ${formSelectedLocations.sos.name}`, need: needStr, tags: dynamicTags.length > 0 ? dynamicTags : ['#Flood2026', '#Emergency', '#RescueNeeded'], desc: sosDesc, status: urgencyLvl, time: 'Just now', verificationCount: 1, verificationScore: 100, progressStep: 'posted', assignee: null, comments: []
+    };
+    mapMissionsData.unshift(newSOSItem);
+    document.getElementById('s1').textContent = parseInt(document.getElementById('s1').textContent) + 1;
+    alert('SOS alert package broadcast nationwide across Malaysia successfully!');
+  }
+
+  document.getElementById('sosTitle').value = '';
+  document.getElementById('sosDescription').value = '';
+  document.getElementById('hazardTitle').value = '';
+  document.getElementById('hazardDescription').value = '';
+  applyFilter();
+  switchNav(document.querySelector('.nav-tabs .nav-tab:nth-child(2)'), 'dashboard');
+
+  currentSOS.activeSos ++;
+}
+
+function openDonationModal() { document.getElementById('donationModal').classList.remove('hidden'); }
+function closeDonationModal(e) { if(e.target===document.getElementById('donationModal')) document.getElementById('donationModal').classList.add('hidden'); }
+function commitDonationAssetItem() {
+  const type = document.getElementById('donateType').value;
+  const qty = parseInt(document.getElementById('donateQty').value) || 0;
+  if(qty <= 0) return;
+  availableResourcesPool[type] += qty;
+  updateStockCountersLabelsOnUI();
+  document.getElementById('donationModal').classList.add('hidden');
+  alert(`Thank you! Injected ${qty} units into ResQNet distributed logistics pool.`);
+}
+function updateStockCountersLabelsOnUI() {
+  document.getElementById('lbl-water').textContent = availableResourcesPool.water;
+  document.getElementById('lbl-food').textContent = availableResourcesPool.food;
+  document.getElementById('lbl-blanket').textContent = availableResourcesPool.blanket;
+  document.getElementById('lbl-boat').textContent = availableResourcesPool.boat;
+}
+
+function openQuickAlertModal() { document.getElementById('quickAlertModal').classList.remove('hidden'); }
+function closeQuickAlertModal(e) { if(e.target===document.getElementById('quickAlertModal')) document.getElementById('quickAlertModal').classList.add('hidden'); }
+
+function submitQuickAlertType(needType) {
+  const uniqueRefId = Date.now();
+  const catalogNeedTitles = { medical: 'Urgent Medical Aid Call', rescue: 'Emergency Evacuation Asset Needed', food: 'Food & Fresh Water Shortage', shelter: 'Crisis Emergency Shelter Demand' };
+  
+  const quickSOS = {
+    id: uniqueRefId, type: 'sos', lat: currentUserGeocentricCoordinates.lat + (Math.random() - 0.5) * 0.05, lng: currentUserGeocentricCoordinates.lng + (Math.random() - 0.5) * 0.05,
+    isClosedShelter: false, title: `${catalogNeedTitles[needType]} (Quick Alert)`, need: needType, tags: ['#QuickAlert', '#Emergency'], desc: 'Disaster responder fast-logged distress signal near this coordinate radius area.', status: 'urgent', time: 'Just now', verificationCount: 1, verificationScore: 100, progressStep: 'posted', assignee: null, comments: []
+  };
+  mapMissionsData.unshift(quickSOS);
+  document.getElementById('s1').textContent = parseInt(document.getElementById('s1').textContent) + 1;
+  document.getElementById('quickAlertModal').classList.add('hidden');
+  applyFilter();
+  alert('Instantly generated a localized SOS asset alert request pin on the system framework map!');
+}
+
+function submitQuickAlertRoadHazard() {
+  const uniqueRefId = Date.now();
+  const quickBlock = {
+    id: uniqueRefId, type: 'block', lat: currentUserGeocentricCoordinates.lat + (Math.random() - 0.5) * 0.03, lng: currentUserGeocentricCoordinates.lng + (Math.random() - 0.5) * 0.03,
+    isClosedShelter: false, title: 'Road Hazard Obstruction Blockade (Quick Alert)', need: '', tags: ['#RoadBlock', '#Hazard'], desc: 'Fast logged route containment blockage recorded on location coordinates tracker.', status: 'general', time: 'Just now', verificationCount: 1, verificationScore: 100, progressStep: 'posted', assignee: null, comments: []
+  };
+  mapMissionsData.unshift(quickBlock);
+  document.getElementById('quickAlertModal').classList.add('hidden');
+  applyFilter();
+  alert('Instantly mapped a safe-zone avoidance road obstacle alert point boundary.');
+}
+
+function switchNav(btn, viewId) {
+  document.querySelectorAll('.nav-tabs .nav-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  
+  ['dashboard', 'sos', 'tasks'].forEach(v => {
+    document.getElementById('view-' + v).style.display = (v === viewId) ? 'flex' : 'none';
+  });
+
+  // Right panel only visible on dashboard
+  const mainEl = document.querySelector('.main');
+  const panelEl = document.getElementById('panel-container');
+  if (viewId === 'dashboard') {
+    mainEl.classList.remove('hide-panel');
+    panelEl.style.display = '';
+  } else {
+    mainEl.classList.add('hide-panel');
+    panelEl.style.display = 'none';
+  }
+
+  // Resize mini-maps after SOS view becomes visible
+  if (viewId === 'sos') {
+    setTimeout(() => {
+      if (sosMiniMapInstance) {
+        google.maps.event.trigger(sosMiniMapInstance, 'resize');
+        sosMiniMapInstance.setCenter(sosFormMarker.getPosition());
+      }
+    }, 120);
+  }
+  
+  if (viewId === 'tasks') renderMissionsFiltered();
+}
+
+function switchPanel(btn, tabId) {
+  document.querySelectorAll('.panel-tabs .ptab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  ['feedPanel', 'minePanel', 'profilePanel'].forEach(p => {
+    document.getElementById(p).style.display = p.startsWith(tabId) ? 'block' : 'none';
+  });
+}
+
+function toggleChip(btn) {
+  const type = btn.getAttribute('data-type');
+  if (activeFilterChips.has(type)) {
+    activeFilterChips.delete(type);
+    btn.classList.remove('on');
+  } else {
+    activeFilterChips.add(type);
+    btn.classList.add('on');
+  }
+  applyFilter();
+}
+
+function applyFilter() {
+  const typeVal = document.getElementById('typeFilter').value;
+  const searchVal = document.getElementById('hashSearch').value.toLowerCase().trim();
+  
+  filteredArrayData = mapMissionsData.filter(item => {
+    if (typeVal !== 'all' && item.need !== typeVal) return false;
+    if (searchVal) {
+      const matchTag = item.tags.some(t => t.toLowerCase().includes(searchVal));
+      const matchTitle = item.title.toLowerCase().includes(searchVal);
+      if (!matchTag && !matchTitle) return false;
+    }
+    return true;
+  });
+  
+  renderMissionsToMapCanvas();
+  renderGlobalActivityFeed();
+  if (document.getElementById('view-tasks').style.display !== 'none') renderMissionsFiltered();
+}
+function updateVolunteerStats() {
+    const helpedNumElement = document.getElementById('modalHelped');
+    const missionNumElement = document.getElementById('modalMissions');
+    const trustNumElement = document.getElementById('modalTrustVal');
+    const activeSosElert = document.getElementById('s1')
+    const rescueProgress = document.getElementById('s2')
+    
+    if (helpedNumElement) {
+        helpedNumElement.textContent = currentUser.helpedCount;
+    }
+
+    if (missionNumElement) {
+        missionNumElement.textContent = currentUser.missionsDone;
+    }
+
+    if (trustNumElement) {
+        trustNumElement.textContent = currentUser.trustScore;
+    }
+
+    if (activeSosElert) {
+        activeSosElert.textContent = currentSOS.activeSos;
+    }
+    if (rescueProgress) {
+        rescueProgress.textContent = currentSOS.rescueInProg;
+    }
+}
+window.addEventListener('DOMContentLoaded', () => {
+    updateVolunteerStats();
+});
+
+
+
+function openProfile() { document.getElementById('profileModal').classList.remove('hidden'); }
+function closeProfileModal(e) { if(e.target===document.getElementById('profileModal')) document.getElementById('profileModal').classList.add('hidden'); }
+
+function renderProfilePanel() {
+  document.getElementById('profilePanel').innerHTML = `
+    <div style="text-align:center;padding:14px 0;border-bottom:1px solid var(--border)">
+      <div class="profile-avatar-lg" style="margin:0 auto 10px">SR</div>
+      <div class="profile-name">Sarah Rahman</div>
+      <div class="profile-role">Trusted Volunteer Responder</div>
+    </div>
+    <div style="padding:12px 0;">
+      <div class="profile-section-title">Verified Statistics</div>
+      <div class="profile-stats-grid" style="grid-template-columns:1fr 1fr; gap:8px;">
+        <div class="p-stat"><div class="p-stat-num">${currentUser.helpedCount}</div><div class="p-stat-lbl">People Guided</div></div>
+        <div class="p-stat"><div class="p-stat-num" style="color:var(--teal)">${currentUser.missionsDone}</div><div class="p-stat-lbl">Missions Handled</div></div>
+      </div>
+    </div>
+  `;
+}
+
+function renderProfileActivityLog() {
+  document.getElementById('profileActivityLog').innerHTML = currentUser.activityLog.map(log => `
+    <div class="activity-log-item">
+      <i class="ti ${log.icon}"></i>
+      <div style="flex:1;">${log.text}</div>
+      <div style="color:var(--text3); font-size:10px">${log.time}</div>
+    </div>
+  `).join('');
+}
+
+function closeNotif() { document.getElementById('notifBanner').style.display = 'none'; }
+function showFiles(input) {
+  const list = document.getElementById('fileList');
+  list.innerHTML = Array.from(input.files).map(f => `<div><i class="ti ti-file-check" style="color:var(--teal)"></i> ${f.name} (${(f.size/1024).toFixed(1)} KB)</div>`).join('');
+}
+function selectNeed(btn, type) {
+  document.querySelectorAll('#needGroup .radio-opt').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+}
+function selectHazardType(btn) {
+  document.querySelectorAll('#hazardTypeGroup .radio-opt').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+}
+function startVoiceMock(targetId) {
+  const btn = document.getElementById('voiceRecordBtn');
+  const txt = document.getElementById('voiceStatusText');
+  btn.classList.add('recording');
+  txt.textContent = "Listening to audio voice logs stream active...";
+  setTimeout(() => {
+    btn.classList.remove('recording');
+    txt.textContent = "Enable Voice Note Input";
+    document.getElementById(targetId).value += " [Voice recorded note transcription transcript: Urgent flash flooding parameters verified, access entry point limited.]";
+  }, 2500);
+}
+
+function switchMobileTab(tabId) {
+  document.querySelectorAll('.mobile-nav-btn').forEach(b => b.classList.remove('active'));
+  if(tabId === 'panel') {
+    document.getElementById('panel-container').classList.toggle('active-view');
+  } else {
+    document.getElementById('panel-container').classList.remove('active-view');
+    ['dashboard', 'sos', 'tasks'].forEach(v => {
+      const col = document.getElementById('view-' + v);
+      if(v === tabId) { col.classList.add('active-view'); col.style.display = 'flex'; }
+      else { col.classList.remove('active-view'); col.style.display = 'none'; }
+    });
+    if(tabId === 'tasks') renderMissionsFiltered();
+  }
+}
+
+// ===================== HEATMAP =====================
+let heatmapActive = false;
+
+function toggleHeatmap() {
+  heatmapActive = !heatmapActive;
+  const btn = document.getElementById('heatmapToggleBtn');
+  const canvas = document.getElementById('heatmapCanvas');
+  const pinLegend = document.getElementById('mapPinLegend');
+  const hmLegend = document.getElementById('heatmapLegend');
+
+  btn.classList.toggle('active', heatmapActive);
+
+  if (heatmapActive) {
+    // Hide all SOS pins, keep safe zones + blocks visible (they're contextually useful)
+    mapMarkersStorageArray.forEach(m => {
+      const item = mapMissionsData.find(d => d.lat === m.position.lat() && d.lng === m.position.lng());
+      if (item && item.type === 'sos') m.setVisible(false);
+    });
+    canvas.classList.add('visible');
+    pinLegend.style.display = 'none';
+    hmLegend.classList.add('visible');
+    drawHeatmapOnCanvas();
+  } else {
+    // Restore all markers
+    mapMarkersStorageArray.forEach(m => m.setVisible(true));
+    canvas.classList.remove('visible');
+    pinLegend.style.display = '';
+    hmLegend.classList.remove('visible');
+  }
+}
+
+function drawHeatmapOnCanvas() {
+  const canvas = document.getElementById('heatmapCanvas');
+  const mapDiv = document.getElementById('googleMap');
+  canvas.width = mapDiv.offsetWidth;
+  canvas.height = mapDiv.offsetHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Get SOS data points only
+  const sosPoints = mapMissionsData.filter(d => d.type === 'sos');
+  if (sosPoints.length === 0) return;
+
+  // Convert lat/lng to pixel using Google Maps projection
+  const projection = googleMapsInstance.getProjection();
+  const bounds = googleMapsInstance.getBounds();
+  if (!projection || !bounds) return;
+
+  const ne = bounds.getNorthEast();
+  const sw = bounds.getSouthWest();
+  const mapWidth = canvas.width;
+  const mapHeight = canvas.height;
+
+  function latLngToPixel(lat, lng) {
+    const x = ((lng - sw.lng()) / (ne.lng() - sw.lng())) * mapWidth;
+    const y = ((ne.lat() - lat) / (ne.lat() - sw.lat())) * mapHeight;
+    return { x, y };
+  }
+
+  // Urgency → weight mapping
+  const urgencyWeight = { critical: 1.0, urgent: 0.75, active: 0.5, general: 0.3, done: 0.15 };
+
+  // Radius based on zoom level
+  const zoom = googleMapsInstance.getZoom();
+  const baseRadius = Math.max(30, Math.min(140, zoom * 12));
+
+  sosPoints.forEach(point => {
+    const px = latLngToPixel(point.lat, point.lng);
+    const weight = urgencyWeight[point.status] || 0.5;
+    const radius = baseRadius * (0.7 + weight * 0.6);
+
+    // Radial gradient: center hot → edge transparent
+    const grad = ctx.createRadialGradient(px.x, px.y, 0, px.x, px.y, radius);
+    if (weight >= 0.9) {
+      // Critical — deep red core
+      grad.addColorStop(0,   `rgba(220, 38, 38, ${0.82 * weight})`);
+      grad.addColorStop(0.3, `rgba(249, 115, 22, ${0.65 * weight})`);
+      grad.addColorStop(0.6, `rgba(234, 179, 8,  ${0.4 * weight})`);
+      grad.addColorStop(1,   'rgba(0,0,0,0)');
+    } else if (weight >= 0.6) {
+      // Urgent — orange core
+      grad.addColorStop(0,   `rgba(249, 115, 22, ${0.75 * weight})`);
+      grad.addColorStop(0.4, `rgba(234, 179, 8,  ${0.55 * weight})`);
+      grad.addColorStop(0.7, `rgba(34, 197, 94,  ${0.25 * weight})`);
+      grad.addColorStop(1,   'rgba(0,0,0,0)');
+    } else {
+      // Lower — yellow/green
+      grad.addColorStop(0,   `rgba(234, 179, 8,  ${0.65 * weight})`);
+      grad.addColorStop(0.5, `rgba(34, 197, 94,  ${0.35 * weight})`);
+      grad.addColorStop(1,   'rgba(0,0,0,0)');
+    }
+
+    ctx.beginPath();
+    ctx.arc(px.x, px.y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+  });
+}
+
+// Redraw heatmap when map moves/zooms (if active)
+function onMapIdle() {
+  if (heatmapActive) drawHeatmapOnCanvas();
+}
+
+// ===================== SAFE ZONE PANEL =====================
+const safeZoneCapacityData = [
+  { id: 101,  name: 'Kedah Central Hub',    current: 340, max: 500,  status: 'open',     resources: ['Food ✓', 'Water ✓', 'Medic ✓'] },
+  { id: 102,  name: 'Selangor Relief Base', current: 410, max: 600,  status: 'open',     resources: ['Food ✓', 'Water ✓', 'Medic ✗'] },
+  { id: 103,  name: 'Pahang East Coast',    current: 480, max: 500,  status: 'critical', resources: ['Food ✗', 'Water ✓', 'Medic ✓'] },
+  { id: 104,  name: 'Segamat Johor Camp',   current: 210, max: 800,  status: 'open',     resources: ['Food ✓', 'Water ✓', 'Medic ✓'] },
+  { id: 105, name: 'Kelantan Hub',         current: 600, max: 600,  status: 'full',     resources: ['Food ✗', 'Water ✗', 'Medic ✓'] },
+];
+
+const supplyNeeds = [
+  { name: 'Food Packs',    icon: '🍱', pct: 28, color: 'var(--red)' },
+  { name: 'Clean Water',   icon: '💧', pct: 52, color: 'var(--yellow)' },
+  { name: 'Medicine',      icon: '💊', pct: 35, color: 'var(--orange)' },
+  { name: 'Blankets',      icon: '🛏️', pct: 70, color: 'var(--teal)' },
+];
+
+function renderSafeZonePanel() {
+  const list = document.getElementById('safeZoneCapacityList');
+  if (!list) return;
+
+  list.innerHTML = safeZoneCapacityData.map(sz => {
+    const pct = Math.round((sz.current / sz.max) * 100);
+    const isFull = sz.status === 'full';
+    const isCrit = sz.status === 'critical';
+    const statusColor = isFull ? 'var(--red)' : isCrit ? 'var(--orange)' : 'var(--teal)';
+    const statusLabel = isFull ? '🔴 Full' : isCrit ? '🟠 Critical' : '🟢 Open';
+    const barColor = pct >= 90 ? 'var(--red)' : pct >= 75 ? 'var(--orange)' : pct >= 50 ? 'var(--yellow)' : 'var(--teal)';
+
+    return `<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+        <div style="font-size:12px;font-weight:700;color:var(--text)">${sz.name}</div>
+        <span style="font-size:10px;font-weight:700;color:${statusColor};background:${statusColor}18;border:1px solid ${statusColor}44;padding:2px 7px;border-radius:4px;">${statusLabel}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;">
+        <div style="flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden;">
+          <div style="height:100%;width:${pct}%;background:${barColor};border-radius:3px;transition:width 0.4s;"></div>
+        </div>
+        <span style="font-size:10px;font-family:'Space Mono',monospace;color:var(--text3);white-space:nowrap;">${sz.current}/${sz.max}</span>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        ${sz.resources.map(r => {
+          const ok = r.includes('✓');
+          return `<span style="font-size:10px;padding:1px 7px;border-radius:4px;font-weight:600;background:${ok ? 'var(--teal-glow)' : 'rgba(255,59,92,0.1)'};color:${ok ? 'var(--teal)' : 'var(--red)'};">${r}</span>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('');
+
+  // Supply needs bar
+  const supplyEl = document.getElementById('sz-supply-needs');
+  if (supplyEl) {
+    supplyEl.innerHTML = supplyNeeds.map(s => `
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-size:14px;width:18px;text-align:center">${s.icon}</span>
+        <span style="font-size:11px;color:var(--text2);width:80px;flex-shrink:0">${s.name}</span>
+        <div style="flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden;">
+          <div style="height:100%;width:${s.pct}%;background:${s.color};border-radius:3px;"></div>
+        </div>
+        <span style="font-size:10px;font-family:'Space Mono',monospace;color:var(--text3);width:28px;text-align:right">${s.pct}%</span>
+      </div>`).join('');
+  }
+}
+
+// Hook safe zone panel into switchFormType
+const _origSwitchFormType = switchFormType;
+// We override below after definition to also call renderSafeZonePanel when 'safe' tab opens
+</script>
+</body>
+</html>
